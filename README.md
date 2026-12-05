@@ -72,18 +72,18 @@ Works across **Antigravity, Claude Code, Cursor, Codex CLI, Gemini CLI, Windsurf
 
 ```bash
 # Global installation (available in all workspaces)
-npx skills add <your-github-username>/go --skill '*' -g
+npx skills add balck3py/go-workflow --skill '*' -g
 
 # Workspace-local installation (scoped to the current repository)
-npx skills add <your-github-username>/go --skill '*'
+npx skills add balck3py/go-workflow --skill '*'
 ```
 
 Target a specific agent explicitly if desired:
 
 ```bash
-npx skills add <your-github-username>/go --skill '*' -g -a antigravity
-npx skills add <your-github-username>/go --skill '*' -g -a claude-code
-npx skills add <your-github-username>/go --skill '*' -g -a cursor
+npx skills add balck3py/go-workflow --skill '*' -g -a antigravity
+npx skills add balck3py/go-workflow --skill '*' -g -a claude-code
+npx skills add balck3py/go-workflow --skill '*' -g -a cursor
 ```
 
 ### 2. Local Installation (Before Publishing)
