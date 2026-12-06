@@ -1,59 +1,64 @@
-# Phase 6: Mandatory Archive, Evolution Lineage & Workspace Memory
+# 阶段 6：强制归档、演进沿革与工作区记忆
 
-**Archiving cannot be skipped** (even after quick bug fixes or skipped reviews). It turns short-lived task folders into clean, searchable project memory so future changes build on `A1` instead of reverting to `A`.
+**归档是必需步骤**，快速修复和跳过审查的任务也适用。将临时任务目录整理成可检索的项目记忆，让后续改动能沿用 `A1`。
 
-## 1. Context-Free Archive Capability
+## 1. 无上下文归档
 
-This phase MUST work even if the conversation was reset, the model changed, or a different agent runs it. Reconstruct everything deterministically from disk:
-1. Read `.go/active/<topic>/state.json`, `design.md`, and `plan.md` (if present).
-2. Run `git status --short` and `git diff --stat` (or `git log -n 5 --oneline`) if inside a Git repo to verify what actually landed.
-3. Check `state.json`:
-   - If `reviewStatus === "pending"`, **stop and remind the user**: ask whether to run `/go-review` first or explicitly confirm skipping review (`--review skipped_by_user`).
-   - If incomplete tasks `- [ ]` remain in `plan.md`, list them and ask the user whether to finish them or archive as-is with notes.
+即使对话已重置、模型已切换或由另一个代理处理，也必须能够完成此阶段。按以下步骤从磁盘还原信息。
 
-## 2. Write `SUMMARY.md` (Required for Future Lineage)
+1. 读取 `.go/active/<topic>/state.json`、`design.md` 和 `plan.md`（如果存在）。
+2. 如果在 Git 仓库中，运行 `git status --short` 和 `git diff --stat`，或查看 `git log -n 5 --oneline`，核实实际改动。
+3. 检查 `state.json`。
+   - 如果 `reviewStatus === "pending"`，**暂停并提醒用户**，由用户决定先运行 `/go-review`，还是明确确认跳过审查（`--review skipped_by_user`）。
+   - 如果 `plan.md` 仍有未完成任务 `- [ ]`，列出它们，请用户选择完成后再归档，或直接归档并注明现状。
 
-Create `.go/active/<topic>/SUMMARY.md` with these exact sections (concise, factual, high-signal — usually 15–30 lines):
+## 2. 编写 `SUMMARY.md`（记录后续沿革所必需）
+
+创建 `.go/active/<topic>/SUMMARY.md`。使用下面的固定章节，简明记录事实，通常为 15–30 行。
 
 ```markdown
-# Archive Summary: <Title>
+# Archive Summary: <标题>
 
 - **Topic**: `<topic>` | **Date**: `<YYYY-MM-DD>` | **Review**: `<passed|skipped_by_user>`
 - **Supersedes / Builds On**: `<prev-topic or none>`
 
 ## Background
-Why this change was needed and what state the system was in beforehand (including prior iteration context if evolving A → A1).
+说明改动的原因和系统此前的状态。如果是 A → A1 的演进，补上上一轮背景。
 
 ## Approach
-The chosen design, key trade-offs/decisions (preserve any `[Irreversible]` tags and rationales), and existing modules reused.
+写明选定的设计、关键取舍与决策，以及复用的模块。保留所有 [Irreversible] 标记和理由。
 
 ## Conclusion
-What actually changed in code/config, verified outcomes, key modified files, and any `shortcut:` deferred limits or follow-up caveats.
+列明代码或配置的实际改动、已验证的结果、关键变更文件、shortcut: 延后处理的限制，以及后续注意事项。
 ```
 
-## 3. Execute Archive via CLI
+## 3. 通过 CLI 执行归档
 
-Run:
+运行以下命令。
+
 ```bash
 node "<SKILL_DIR>/scripts/go-cli.mjs" archive "<topic>" [--supersedes <prev-topic>]
 ```
 
-The CLI automatically:
-1. Enforces `reviewStatus !== "pending"` and validates `SUMMARY.md` has Background, Approach, and Conclusion.
-2. Marks `state.json` as `phase: "archived"` with timestamp and archive path.
-3. Moves `.go/active/<topic>/` → `.go/archive/YYYY-MM-DD-<topic>/`.
-4. Prepends a compact lineage entry to the **top** of `.go/DECISIONS.md` (newest first, preserving `A → A1 → A2` evolution order).
+CLI 会自动完成以下操作。
 
-## 4. Workspace Memory Check (`.go/MEMORY.md`)
+1. 要求 `reviewStatus !== "pending"`，并验证 `SUMMARY.md` 包含 `Background`、`Approach` 和 `Conclusion`。
+2. 将 `state.json` 的 `phase` 设为 `"archived"`，记录时间戳和归档路径。
+3. 将 `.go/active/<topic>/` 移到 `.go/archive/YYYY-MM-DD-<topic>/`。
+4. 在 `.go/DECISIONS.md` **顶部**添加简短的沿革记录，最新项在前，保留 `A → A1 → A2` 的演进顺序。
 
-Distinct from task-level `DECISIONS.md`, check whether this task uncovered any **durable folder-level knowledge** worth keeping permanently in `.go/MEMORY.md` (strictly redacted—never store secrets/tokens/credentials):
-- New project aliases or agreed domain terms (especially in multi-project parent folders or backend DDD codebases)
-- New build/test/deploy rules or environment gotchas
-- Team/user conventions discovered during implementation or review
+## 4. 检查工作区记忆（`.go/MEMORY.md`）
 
-If yes, propose 1–3 concise bullet items and—once confirmed (or if the user asked to remember them)—save via:
+除了在 `DECISIONS.md` 中记录任务变更，也要检查此次任务是否发现了值得写进 `.go/MEMORY.md` 的**长期目录级信息**。严格脱敏，禁止保存密钥、令牌或凭据。
+
+- 新项目别名或约定的领域术语，尤其是多项目父目录和采用后端 DDD 的代码库。
+- 新的构建、测试、部署规则或环境注意事项。
+- 实现或审查过程中发现的团队或用户约定。
+
+如有，建议 1–3 条简洁条目。用户确认或已经要求记住时，用以下命令保存。
+
 ```bash
 node "<SKILL_DIR>/scripts/go-cli.mjs" memory add --section "<Project Aliases & Terms|Workspace Rules|Environment & Gotchas>" --text "<concise rule>"
 ```
 
-Finish by confirming the archive path and updated `.go/DECISIONS.md` link.
+最后确认归档路径，并给出已更新的 `.go/DECISIONS.md` 链接。

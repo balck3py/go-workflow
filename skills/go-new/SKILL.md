@@ -1,15 +1,15 @@
 ---
 name: go-new
 description: >
-  Shortcut for the "go" workflow Brainstorm & Design phase. Use when the user
-  invokes /go-new, /go:new, "go new", or "go propose" to probe the workspace,
-  check unarchived tasks, discuss 2-4 ranked options, and produce design.md.
+  “go”工作流头脑风暴与设计阶段的快捷入口。用户调用 /go-new、/go:new、
+  “go new” 或 “go propose” 时使用，用于探查工作区、检查未归档任务、
+  讨论并排序 2–4 个方案，以及生成 design.md。
 license: MIT
 ---
 
-# `go-new` — Brainstorm & Design Shortcut
+# `go-new` 头脑风暴与设计快捷入口
 
-1. Resolve the sibling `go` skill directory (`../go/` relative to this `SKILL.md`).
-2. Read `../go/SKILL.md` and `../go/references/brainstorm.md`.
-3. Run `node "../go/scripts/go-cli.mjs" probe` first to check unarchived tasks, workspace mode (empty / single / multi-project), CodeGraph availability, `.go/MEMORY.md`, and `.go/DECISIONS.md`.
-4. Follow `brainstorm.md` strictly: never edit project source code until the user approves `.go/active/<topic>/design.md`.
+1. 找到相邻的 `go` 技能目录，即相对于此 `SKILL.md` 的 `../go/`。
+2. 读取 `../go/SKILL.md` 和 `../go/references/brainstorm.md`。
+3. 先运行 `node "../go/scripts/go-cli.mjs" probe`，检查未归档任务、工作区模式（空目录、单项目或多项目）、CodeGraph 可用性、`.go/MEMORY.md` 和 `.go/DECISIONS.md`。
+4. 严格遵循 `brainstorm.md`。用户批准 `.go/active/<topic>/design.md` 后方可修改项目源代码。

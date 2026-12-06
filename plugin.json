@@ -1,6 +1,6 @@
 {
   "name": "go",
-  "description": "Lean, token-efficient, cross-agent development workflow combining structured brainstorming, minimal design gates, resumable execution, code review, mandatory archiving with evolution lineage, and workspace memory.",
+  "description": "一套精简、省令牌、可跨代理使用的开发工作流，整合结构化头脑风暴、设计审批、可恢复执行、代码审查、记录演进沿革的强制归档和工作区记忆。",
   "homepage": "https://github.com/balck3py/go-workflow",
   "repository": "https://github.com/balck3py/go-workflow"
 }

@@ -1,47 +1,54 @@
-# Phase 5: Code Review (Subtask or Whole-Change)
+# 阶段 5：代码审查（单个子任务或整项改动）
 
-Goal: catch logic bugs, scope drift, missing edge cases, and over-engineering quickly without bloated ceremony.
+用精简的流程尽早发现逻辑缺陷、范围漂移、遗漏的边缘情况和过度设计。
 
-## 1. Review Scope
+## 1. 审查范围
 
-Can be run either:
-- **Per-subtask** (during `M`/`L` subagent execution before marking a risky task done), OR
-- **Whole-change** (when state is `pending_review`, reviewing the full diff against `design.md`).
+审查可在以下时机开展。
 
-If subagent tools are available and the diff is non-trivial (`M`/`L`), prefer dispatching a fresh reviewer subagent with only: `design.md`, `plan.md`, and the actual `git diff` (plus connected callers via CodeGraph if available). For `S` tasks, perform a focused inline review.
+- **逐子任务审查**，在 `M` 或 `L` 任务由子代理执行时，高风险子任务标为完成前进行。
+- **整项改动审查**，状态为 `pending_review` 时，对照 `design.md` 审查完整差异。
 
-## 2. Dual Review Checklist
+如果有子代理工具且改动较复杂（`M` 或 `L`），优先派一个新的审查子代理，只提供 `design.md`、`plan.md` 和实际的 `git diff`。有 CodeGraph 时可以附上相关调用方。`S` 任务在主会话中进行聚焦审查。
 
-Check **both** dimensions and read connected callers, not just raw diff hunks:
+## 2. 双重审查清单
 
-### A. Spec & Design Alignment
-- Does the change satisfy every requirement in `design.md`?
-- Did anything from **Explicitly Out of Scope** creep in?
-- Were all callers, tests, fixtures, and configs updated?
+检查**两个方面**，并沿着改动查看相关调用方。
 
-### B. Ponytail Quality & Safety
-- **Correctness**: edge cases, null/empty/error paths, concurrency/state bugs.
-- **Security & Data Safety**: input validation at trust boundaries, no leaked secrets or destructive behavior.
-- **Minimalism**: flag unnecessary abstractions, wrappers, dead code, or duplicated logic that already exists in the codebase.
-- **Verification & Test Quality**: confirm real test/build/check output exists for non-trivial changes (never claim passing without evidence). Reject speculative tests, tautological/mirror tests that derive expected values with the same implementation logic, and fragile tests that over-mock private internals instead of public boundaries.
-- **Conditional Backend DDD**: if the change touches backend Domain/Application/API layers, verify layer boundaries (`Api -> Application -> Domain`) and domain invariants per [ddd.md](./ddd.md). Skip for frontend/UI or scripts.
+### A. 规格和设计一致性
 
-## 3. Review Outcomes
+- 改动是否满足 `design.md` 中的每项要求？
+- 是否加入了明确排除的内容？
+- 是否更新了所有相关调用方、测试、夹具和配置？
 
-Report findings ranked by severity (**Critical / Important / Minor**) with exact file & line references and plain-language fixes:
+### B. Ponytail 质量与安全
 
-- **Issues found (Critical or Important)**:
-  - Fix them, re-run verification, and re-check the modified areas (cap automated fix loops at 2 rounds; escalate to user if still blocked).
-- **Approved (no Critical/Important issues)**:
+- **正确性**。检查边缘情况、空值、空输入、错误路径、并发和状态缺陷。
+- **安全性与数据安全**。在信任边界校验输入，检查有无密钥泄漏或破坏性行为。
+- **极简性**。标出不必要的抽象、包装、死代码或重复实现。
+- **验证与测试质量**。非平凡改动须有真实的测试、构建或检查输出，结论以证据为准。拒绝推测性测试、按同一套实现逻辑计算期望值的恒真或照抄式测试，以及过度模拟内部私有细节的脆弱测试。优先验证公开边界。
+- **按需应用后端 DDD**。改动涉及后端领域层、应用层或 API 层时，按 [ddd.md](./ddd.md) 检查 `Api -> Application -> Domain` 的分层边界与领域不变量。前端、UI 或脚本跳过。
+
+## 3. 审查结果
+
+按严重程度（严重、重要、轻微）排列发现的问题，给出准确的文件与行号，以及易懂的修复方案。
+
+- **发现严重或重要问题**。
+  - 修复、重新运行验证，并复查修改处。自动修复最多 2 轮，仍无法完成时交给用户决定。
+- **审查通过（无严重或重要问题）**。
+
   ```bash
   node "<SKILL_DIR>/scripts/go-cli.mjs" update "<topic>" --phase pending_archive --review passed
   ```
-  Immediately remind the user to run **`/go-archive`** (mandatory final step).
 
-## 4. Explicit Skip Protocol
+  立即提醒用户执行最后的必需步骤 **`/go-archive`**。
 
-Code review is **never skipped silently**. Only if the user explicitly says to skip review:
+## 4. 明确跳过审查的流程
+
+只有用户明确要求跳过代码审查时，才运行以下命令。
+
 ```bash
 node "<SKILL_DIR>/scripts/go-cli.mjs" update "<topic>" --phase pending_archive --review skipped_by_user
 ```
-Then immediately remind the user to run **`/go-archive`** (which cannot be skipped).
+
+随后立即提醒用户执行必需的 **`/go-archive`**。

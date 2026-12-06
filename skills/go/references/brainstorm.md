@@ -1,84 +1,88 @@
-# Phase 1–2: Brainstorm, Propose & Design Gate
+# 阶段 1–2：头脑风暴、方案与设计审批
 
-Goal: converge on the right minimal design in as few turns as possible, grounded in reality, then stop for user approval.
+基于项目现状，用尽可能少的轮次收敛到足够精简的设计，然后暂停并等待用户批准。
 
-## 1. Pre-Check & Context Grounding (Batch in 1 Turn)
+## 1. 预检与了解现状（在一轮内批量完成）
 
-From `go-cli.mjs probe`:
-1. **Unarchived Check**: If `activeTasks` is non-empty, list them (topic, phase, next action) and ask whether to **archive**, **resume**, or **start a new task**.
-2. **Memory & Lineage**: Read `.go/MEMORY.md` (parent + root + target child project) and check recent headings in `.go/DECISIONS.md`.
-   - If the new request evolves an archived capability (e.g. `A` → `A1` → `A2`), read the **latest** matching `.go/archive/.../SUMMARY.md` and record `--supersedes <prev-topic>` so nothing regresses to an older version.
-3. **Workspace-Adaptive Discovery**:
-   - **Empty folder (`isEmpty: true`, greenfield)**: Use web search (if available) + engineering judgment to survey proven stacks/patterns and propose concrete directions.
-   - **Multi-project parent folder (`isMultiProject: true`)**: Identify which child project(s) are in scope (using `.go/MEMORY.md` aliases if present; ask once if ambiguous). Record `--project <relpath>` when initializing.
-   - **Existing project**: Inspect existing architecture first in one batched turn (CodeGraph `explore`/`query`/`impact` if available, plus key manifests/source files). **Strictly stay aligned with existing project architecture and conventions**; call out existing modules you will reuse. Never invent a parallel framework or ungrounded abstraction.
-   - **Backend DDD check (conditional)**: If—and **only** if—the change designs or modifies backend business/domain layers (`Api -> Application -> Domain`), read [ddd.md](./ddd.md) before proposing options. Skip completely for frontend/UI, scripts, or pure config work.
+根据 `go-cli.mjs probe` 的结果执行以下检查。
 
-## 2. Size the Work (Anti-Over-Engineering)
+1. **未归档任务**。如果 `activeTasks` 非空，列出主题、阶段及下一步，询问要**归档**、**恢复**，还是**启动新任务**。
+2. **工作区记忆与演进沿革**。读取父目录、根目录及目标子项目中的 `.go/MEMORY.md`，查看 `.go/DECISIONS.md` 的近期标题。
+   - 如果新请求是在演进已归档能力（如 `A` → `A1` → `A2`），读取**最新**匹配的 `.go/archive/.../SUMMARY.md`，并记录 `--supersedes <prev-topic>`，避免退回旧版本。
+3. **按工作区类型探索**。
+   - **空目录（`isEmpty: true`，从零搭建）**。结合可用的在线搜索和工程判断，调研成熟的技术栈与模式，提出具体方向。
+   - **多项目父目录（`isMultiProject: true`）**。确定范围内的子项目，优先使用 `.go/MEMORY.md` 中的别名，有歧义时询问一次。初始化时记录 `--project <relpath>`。
+   - **现有项目**。先在一轮内批量检查现有架构。有 CodeGraph 时使用 `explore`、`query` 或 `impact`，并查看关键清单与源文件。**遵循项目既有的架构和约定**，指出要复用的模块，避免另起一套框架或引入缺乏依据的抽象。
+   - **按需检查后端 DDD**。只有设计或修改后端业务、领域层（`Api -> Application -> Domain`）时，才在提出方案前读取 [ddd.md](./ddd.md)。前端、UI、脚本和纯配置任务跳过。
 
-Pick the smallest size that fits:
-- **`S` (Small fix / localized tweak)**: Skip multi-round brainstorming if intent is clear. Combine concise design + checklist into a single `design.md` (≤ 40 lines), still pause for quick user confirmation.
-- **`M` (Feature / module change)**: 1–2 focused clarifying turns → 2–4 ranked options → `design.md`.
-- **`L` (New project / cross-module architecture)**: Up to 3 focused clarifying turns → 2–4 ranked options → `design.md` (then dedicated `plan.md` after approval).
+## 2. 判定任务规模
 
-## 3. Focused Brainstorming & Ranked Options
+选择足以完成任务的最小规模。
 
-- Never ask what the codebase, `MEMORY.md`, or `DECISIONS.md` already answers.
-- Walk unresolved forks **decision-tree style (upstream root decisions first, downstream details later)**, asking at most **1–2 high-leverage questions per turn** and capping at **3 turns total**.
-- **Attach a concrete recommended default answer to every question** (so the user can reply "all defaults" or override a single item). Record reasonable assumptions for minor details inside `design.md`.
-- Present **2 to 4 concrete approaches**, **ranked from most recommended to least recommended**, with:
-  1. **Core idea & existing modules reused**
-  2. **Pros / trade-offs**
-  3. **Ponytail minimalism verdict** (smallest complete diff? any new dependencies?)
-- Wait for the user to choose an option before writing `design.md`.
+- **`S`（小修复或局部调整）**。意图明确时跳过多轮讨论，将简洁设计和清单写进同一个 `design.md`（最多 40 行），并暂停等待快速确认。
+- **`M`（功能或模块变更）**。进行 1–2 轮聚焦澄清，对 2–4 个方案排序，然后编写 `design.md`。
+- **`L`（新项目或跨模块架构）**。最多进行 3 轮聚焦澄清，对 2–4 个方案排序，然后编写 `design.md`。批准后另写 `plan.md`。
 
-## 4. Create Topic Folder & `design.md`
+## 3. 聚焦头脑风暴并对方案排序
 
-Choose a self-explanatory English **kebab-case** topic name (**≤ 10 words**, ideally 2–5 words, e.g. `add-jwt-refresh-rotation`).
+- 代码库、`MEMORY.md` 或 `DECISIONS.md` 已有答案的问题直接查阅。
+- **按决策树处理未决事项，先问上游决策，再问下游细节**。每轮最多问 **1–2 个关键问题**，总共**最多 3 轮**。
+- **每个问题都给出具体的推荐默认答案**，方便用户回复“全部用默认值”或只改某项。次要细节的合理假设记入 `design.md`。
+- 提出 **2–4 个具体方案**，**按推荐程度从高到低排序**，每项说明以下内容。
+  1. 核心思路与复用的现有模块
+  2. 优点与取舍
+  3. Ponytail 极简评估，包括改动是否最小且完整，是否新增依赖
+- 等待用户选定方案后再编写 `design.md`。
 
-Initialize via CLI:
+## 4. 创建主题目录和 `design.md`
+
+选择简明的英文 **kebab-case** 主题名，**最多 10 个单词**，最好为 2–5 个，例如 `add-jwt-refresh-rotation`。
+
+通过 CLI 初始化。
+
 ```bash
 node "<SKILL_DIR>/scripts/go-cli.mjs" init "<topic>" --size <S|M|L> [--project <relpath>] [--supersedes <prev-topic>]
 ```
 
-Write `.go/active/<topic>/design.md` concisely:
+简要编写 `.go/active/<topic>/design.md`。
 
 ```markdown
-# Design: <Title>
+# Design: <标题>
 
-- **Topic**: `<topic>` | **Size**: `<S|M|L>` | **Project**: `<root or child path>`
+- **Topic**: `<topic>` | **Size**: `<S|M|L>` | **Project**: `<根或子项目路径>`
 - **Builds On / Supersedes**: `<prev-topic or none>`
 
-## Goal & Background
-2–4 lines on what problem this solves and why now.
+## 目标与背景
+用 2–4 行说明要解决的问题，以及为什么是现在。
 
-## Chosen Approach
-Selected option and why it beats alternatives.
+## 选定方案
+说明选择以及它优于其他方案的原因。
 
-## Reused Existing Modules
-- `<path/symbol>` — how we reuse or extend it (mandatory for existing repos).
+## 复用的现有模块
+- `<path/symbol>`，说明如何复用或扩展。现有仓库必填。
 
-## Scope & Changes
-- Files/modules to touch and exact behavioral changes.
+## 范围与改动
+- 列出涉及的文件或模块，以及具体的行为变化。
 
-## Explicitly Out of Scope (Ponytail Guardrail)
-- Concrete things we are NOT building right now.
+## 明确排除的范围（Ponytail 约束）
+- 列出本次明确排除的工作。
 
-## Key Decisions & Assumptions
-- Bullet list of decisions locked during discussion.
-- Tag hard-to-reverse decisions (schema, public API contracts, auth/storage architecture) with `[Irreversible]` and a one-line rationale.
+## 关键决策与假设
+- 列出讨论中确定的决策。
+- 用 [Irreversible] 标记难以撤销的决定（如数据结构、公共 API 契约、鉴权或存储架构），并用一行说明理由。
 
-## Verification Strategy
-- Exact command(s) or test(s) proving the change works.
+## 验证策略
+- 列出用于证明改动有效的具体命令或测试。
 ```
 
-*(For `S`-sized tasks, append a compact `## Resume Snapshot` + `## Tasks` checklist directly at the bottom of `design.md` so no separate `plan.md` is needed.)*
+*`S` 任务可直接在 `design.md` 底部附上精简的 `## Resume Snapshot` 和 `## Tasks` 清单，省去单独的 `plan.md`。*
 
-## 5. Hard Planning Boundary (Mandatory Gate)
+## 5. 停下来等待设计审批
 
-Update state:
+更新状态。
+
 ```bash
 node "<SKILL_DIR>/scripts/go-cli.mjs" update "<topic>" --phase awaiting_approval
 ```
 
-Then **STOP immediately**. Present a clickable link to `.go/active/<topic>/design.md`, summarize the chosen approach in 3–5 lines, and ask the user to review and confirm before moving to execution (`/go-run`). Do NOT edit project source code in this phase.
+随后**立即暂停**。提供 `.go/active/<topic>/design.md` 的可点击链接，用 3–5 行概述选定方案，请用户查看并确认，然后才进入执行（`/go-run`）。本阶段禁止修改项目源代码。

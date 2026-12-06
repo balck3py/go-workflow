@@ -1,221 +1,221 @@
 # go
 
-**A lean, token-efficient, cross-agent engineering workflow built for real-world delivery.**
+**一套精简、节省令牌、可跨代理使用的工程工作流，面向实际交付。**
 
-`go` distills the highest-leverage practices from specification-driven development, structured brainstorming, isolated subagent execution, minimalist engineering, graph-assisted code intelligence, and batched tool execution into a single coherent skill suite. It eliminates multi-stage ceremony while guaranteeing continuity across sessions, models, and coding agents.
-
----
-
-## Table of Contents
-
-- [Purpose & Philosophy](#purpose--philosophy)
-- [Architecture & Lifecycle](#architecture--lifecycle)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Workspace Artifacts](#workspace-artifacts)
-- [Guardrails & Continuity](#guardrails--continuity)
-- [CLI Reference](#cli-reference)
-- [Verification & Changelog](#verification--changelog)
+`go` 将规格驱动开发、结构化头脑风暴、隔离的子代理执行、极简工程实践、基于代码图谱的分析和批量工具调用整合成一套技能。它精简了各阶段的流程，并让任务能在会话、模型和编码代理之间接续。
 
 ---
 
-## Purpose & Philosophy
+## 目录
 
-Modern agent workflows often fail at one of two extremes: either **zero structure** (context loss, ungrounded architecture, forgotten reviews, regression to outdated assumptions) or **excessive ceremony** (10+ mandatory steps, heavy prompt payloads, redundant tool round-trips that burn tokens and wall-clock time).
+- [目标与理念](#目标与理念)
+- [架构与生命周期](#架构与生命周期)
+- [安装](#安装)
+- [使用](#使用)
+- [工作区文件](#工作区文件)
+- [约束与任务接续](#约束与任务接续)
+- [CLI 参考](#cli-参考)
+- [验证与更新日志](#验证与更新日志)
 
-`go` is designed as a single authoritative standard for day-to-day software engineering:
+---
 
-| Pillar | What `go` Enforces | What `go` Eliminates |
+## 目标与理念
+
+代理工作流常在两个极端失效。**缺少结构**会导致上下文丢失、架构脱离现状、遗漏审查，或退回过时假设。**流程过重**则会引入十余个必经步骤、冗长提示词和重复的工具往返，消耗令牌和时间。
+
+`go` 为日常软件工程提供一套统一规范。
+
+| 原则 | `go` 的做法 | 避免的问题 |
 | :--- | :--- | :--- |
-| **Focused Discovery** | Environment-aware probing (empty repo vs. existing codebase vs. multi-project workspace), decision-tree questioning (upstream first, recommended default per question, ≤3 turns), and 2–4 ranked options. | Open-ended brainstorming loops and ungrounded rewrites that ignore existing architecture. |
-| **Hard Design Gate** | Concise `design.md` inside an English kebab-case topic folder (10 words max), tagging `[Irreversible]` decisions, requiring explicit user sign-off before any code is modified. | Silent scope creep and premature implementation. |
-| **Minimalist Delivery** | Smallest complete diff, strict reuse of existing modules, adaptive `S / M / L` sizing, implementation-first boundary tests (no speculative/mirror tests), and conditional backend DDD (`references/ddd.md` loaded only for backend domain layers). | Speculative abstractions, test-first boilerplate, unnecessary dependencies, and applying backend DDD rules to frontend/script tasks. |
-| **Low-Token Execution** | Single-call workspace probe (`go-cli.mjs`), progressive disclosure of phase references, batched parallel reads, and tiered CodeGraph queries. | Preloading hundreds of lines of unused instructions and sequential tool polling. |
-| **Zero-Loss Continuity** | Machine-readable `state.json`, sanitized `Resume Snapshot` with `Dead Ends`, mid-task `/go handoff`, mandatory archiving with evolution lineage (`A -> A1 -> A2`), and folder-level `MEMORY.md`. | Lost progress when switching sessions, models, or agents, repeating dead ends, and regressions to superseded designs. |
+| **聚焦探索** | 根据环境探查空仓库、现有代码库或多项目工作区，按决策树先问上游问题，每问给出推荐默认答案，最多 3 轮，并对 2–4 个方案排序。 | 无休止的头脑风暴，以及忽略现有架构的重写。 |
+| **强制设计审批** | 在名称不超过 10 个单词的英文 kebab-case 主题目录中写简洁的 `design.md`，用 `[Irreversible]` 标记难以撤销的决策，修改代码前取得用户明确批准。 | 悄悄扩大范围和过早实现。 |
+| **极简交付** | 交付最小且完整的改动，复用现有模块，按 `S / M / L` 调整流程。先实现，再做边界测试。只有涉及后端领域层时才加载 `references/ddd.md`。 | 推测性抽象、测试先行的样板代码、不必要的依赖，以及把后端 DDD 规则套用于前端和脚本。 |
+| **低令牌执行** | 通过 `go-cli.mjs` 一次探查工作区，按阶段加载参考资料，批量并行读取，按需分级查询 CodeGraph。 | 预加载大量用不到的指令，以及逐一轮询工具。 |
+| **无损接续** | 使用机器可读的 `state.json`、已脱敏的 `Resume Snapshot` 和 `Dead Ends`，支持中途 `/go handoff`，并强制归档、记录演进沿革（`A -> A1 -> A2`）和维护目录级 `MEMORY.md`。 | 切换会话、模型或代理时丢失进度，重复已排除的方案，或退回已被替代的设计。 |
 
 ---
 
-## Architecture & Lifecycle
+## 架构与生命周期
 
-Every task flows through five disciplined stages. All workflow state lives on disk under `.go/`, making the agent completely stateless and interchangeable.
+每个任务经过五个阶段。所有工作流状态均保存在磁盘的 `.go/` 下，代理可直接接续彼此的工作。
 
 ```text
-  /go (or /go-new)
+  /go（或 /go-new）
     │
-    ├─ 1. Probe & Preflight   (1 call: unarchived check, repo mode, CodeGraph, MEMORY.md, DECISIONS.md)
-    ├─ 2. Brainstorm & Design (≤3 turns, 2–4 ranked options → .go/active/<topic>/design.md)
-    │       └─ [HARD GATE] Present design.md path; wait for explicit user approval
-    ├─ 3. Plan & Execute      (plan.md + Resume Snapshot; inline batch or parallel subagents; checkpoint per task)
-    ├─ 4. Code Review         (Design alignment + quality/safety audit; skipped only on explicit user opt-out)
-    └─ 5. Mandatory Archive   (SUMMARY.md → prepend DECISIONS.md → move to .go/archive/ → update MEMORY.md)
+    ├─ 1. 探查与预检（单次调用，检查未归档任务、仓库模式、CodeGraph、MEMORY.md、DECISIONS.md）
+    ├─ 2. 头脑风暴与设计（最多 3 轮，对 2–4 个方案排序 → .go/active/<topic>/design.md）
+    │       └─ [强制审批] 给出 design.md 路径，等待用户明确批准
+    ├─ 3. 规划与执行（plan.md + Resume Snapshot，主会话批量执行或并行子代理，逐任务保存进度）
+    ├─ 4. 代码审查（设计一致性与质量、安全审查，只有用户明确要求才可跳过）
+    └─ 5. 强制归档（SUMMARY.md → 在 DECISIONS.md 顶部添加记录 → 移到 .go/archive/ → 更新 MEMORY.md）
 ```
 
-### Adaptive Sizing
+### 自适应任务规模
 
-| Size | Typical Work | Workflow Adaptation |
+| 规模 | 典型任务 | 流程调整 |
 | :---: | :--- | :--- |
-| **S** | Localized bug fix or small tweak | Combines concise design, `Resume Snapshot`, and task checklist into a single `design.md`. Executes inline with batched tool calls. |
-| **M** | Feature addition or module change | 1–2 clarifying turns, 2–4 ranked options, dedicated `design.md` + `plan.md`, inline or parallel subagents depending on task independence. |
-| **L** | Greenfield project or cross-module architecture | Up to 3 clarifying turns, web research (for empty folders) or graph-assisted audit (for existing repos), parallel subagent execution, full review cycle. |
+| **S** | 局部缺陷修复或小调整 | 将简洁设计、`Resume Snapshot` 和任务清单合并到 `design.md`，在主会话中批量调用工具执行。 |
+| **M** | 新增功能或修改模块 | 进行 1–2 轮澄清，对 2–4 个方案排序，分别撰写 `design.md` 和 `plan.md`，根据任务独立性选择主会话执行或并行子代理。 |
+| **L** | 从零搭建项目或设计跨模块架构 | 最多 3 轮澄清，在空目录中做在线调研，或使用代码图谱分析现有仓库，再并行执行并完成完整审查。 |
 
 ---
 
-## Installation
+## 安装
 
-### Requirements
+### 环境要求
 
-- **Node.js 18+** (zero external runtime dependencies; used by `skills/go/scripts/go-cli.mjs`).
+- **Node.js 18+**（`skills/go/scripts/go-cli.mjs` 无外部运行时依赖）。
 
-### 1. Universal Installation via `skills` CLI (Recommended)
+### 1. 通过 `skills` CLI 通用安装（推荐）
 
-Works across **Antigravity, Claude Code, Cursor, Codex CLI, Gemini CLI, Windsurf, and GitHub Copilot**:
-
-```bash
-# Global installation (available in all workspaces)
-npx skills add balck3py/go-workflow --skill '*' -g
-
-# Workspace-local installation (scoped to the current repository)
-npx skills add balck3py/go-workflow --skill '*'
-```
-
-Target a specific agent explicitly if desired:
+支持 **Antigravity、Claude Code、Cursor、Codex CLI、Gemini CLI、Windsurf 和 GitHub Copilot**。
 
 ```bash
-npx skills add balck3py/go-workflow --skill '*' -g -a antigravity
-npx skills add balck3py/go-workflow --skill '*' -g -a claude-code
-npx skills add balck3py/go-workflow --skill '*' -g -a cursor
+# 全局安装，可在所有工作区使用
+npx skills add https://github.com/balck3py/go-workflow/tree/main-cn --skill '*' -g
+
+# 仅在当前仓库安装
+npx skills add https://github.com/balck3py/go-workflow/tree/main-cn --skill '*'
 ```
 
-### 2. Local Installation (Before Publishing)
+也可以指定代理。
 
-Install directly from a local clone:
+```bash
+npx skills add https://github.com/balck3py/go-workflow/tree/main-cn --skill '*' -g -a antigravity
+npx skills add https://github.com/balck3py/go-workflow/tree/main-cn --skill '*' -g -a claude-code
+npx skills add https://github.com/balck3py/go-workflow/tree/main-cn --skill '*' -g -a cursor
+```
+
+### 2. 从本地安装（发布前）
+
+从本地克隆目录直接安装。
 
 ```bash
 npx skills add /path/to/go --skill '*' -g
 ```
 
-### 3. Native Plugin Installation
+### 3. 原生插件安装
 
-This repository ships both `plugin.json` (Antigravity) and `.claude-plugin/plugin.json` (Claude Code):
+仓库提供 `plugin.json`（Antigravity）和 `.claude-plugin/plugin.json`（Claude Code）。
 
-- **Antigravity**: Place or link this repository under `~/.gemini/config/plugins/go` (global) or `.agents/plugins/go` (workspace).
-- **Claude Code**: Install as a plugin to expose namespaced commands (`/go:new`, `/go:run`, `/go:review`, `/go:archive`, `/go:status`).
+- **Antigravity**：将此仓库放在或链接到全局的 `~/.gemini/config/plugins/go` 或当前工作区的 `.agents/plugins/go`。
+- **Claude Code**：作为插件安装后，可使用带命名空间的命令（`/go:new`、`/go:run`、`/go:review`、`/go:archive`、`/go:status`）。
 
-### 4. Optional Accelerators
+### 4. 可选加速工具
 
-`go` requires no third-party plugins, but automatically integrates with optional tooling when present:
+`go` 无需第三方插件，检测到以下工具时会自动配合使用。
 
-- **CodeGraph** (`codegraph` CLI): Automatically detected by `go-cli.mjs probe`. Used selectively for cross-file symbol search, caller/callee tracing, and change-impact analysis; bypassed for known paths, configs, and literal strings; silently falls back to native tools when absent.
-- **Batched MCP tools** (e.g., `agy-fast`): Complements `go`'s single-call probe and batched-read protocol.
+- **CodeGraph**（`codegraph` CLI）：由 `go-cli.mjs probe` 自动检测。按需用于跨文件符号查找、调用者和被调用者追踪以及变更影响分析。已知路径、配置和字面量搜索直接使用原生工具，未安装时也自动回退。
+- **批量 MCP 工具**（例如 `agy-fast`）：可配合 `go` 的单次探查和批量读取流程。
 
 ---
 
-## Usage
+## 使用
 
-### Command Reference
+### 命令参考
 
-| Command | Plugin Alias | Purpose |
+| 命令 | 插件别名 | 用途 |
 | :--- | :--- | :--- |
-| `/go` | `/go` | Smart entry point: inspects unarchived tasks, resumes active work, or starts a new workflow. |
-| `/go-new` | `/go:new` | Runs preflight probe, conducts focused brainstorming, and generates `design.md` up to the approval gate. |
-| `/go-run` | `/go:run` | Creates `plan.md` (for `M`/`L` tasks), executes or resumes tasks across sessions/models/agents, and checkpoints every subtask. |
-| `/go-review` | `/go:review` | Performs dual review (specification alignment + code quality, edge cases, security, minimalism). |
-| `/go-archive` | `/go:archive` | Runs mandatory archiving: writes `SUMMARY.md`, updates `.go/DECISIONS.md`, moves artifacts to `.go/archive/`, and checks `.go/MEMORY.md`. |
-| `/go handoff` | `/go handoff` | Flushes sanitized in-progress state, `Dead Ends`, and exact next step to `Resume Snapshot` for mid-task session/model/agent handoff. |
-| `/go-status` | `/go:status` | Prints a compact status table for all active and unarchived tasks across root and child projects. |
-| `/go remember <rule>` | `/go remember <rule>` | Persists a durable project alias, domain term, workspace rule, or environment gotcha to `.go/MEMORY.md`. |
+| `/go` | `/go` | 智能入口，检查未归档任务，恢复现有任务或启动新工作流。 |
+| `/go-new` | `/go:new` | 运行预检、开展聚焦的头脑风暴，生成 `design.md` 后停在审批处。 |
+| `/go-run` | `/go:run` | 为 `M` 或 `L` 任务创建 `plan.md`，跨会话、模型和代理执行或恢复，并在每个子任务后保存进度。 |
+| `/go-review` | `/go:review` | 分别审查规格一致性，以及代码质量、边缘情况、安全性和改动是否精简。 |
+| `/go-archive` | `/go:archive` | 强制归档，写入 `SUMMARY.md`，更新 `.go/DECISIONS.md`，将文件移到 `.go/archive/` 并检查 `.go/MEMORY.md`。 |
+| `/go handoff` | `/go handoff` | 任务进行中，将脱敏后的状态、`Dead Ends` 和下一步操作写入 `Resume Snapshot`，供切换会话、模型或代理时接续。 |
+| `/go-status` | `/go:status` | 输出根项目和子项目中所有活跃和未归档任务的简要状态表。 |
+| `/go remember <rule>` | `/go remember <rule>` | 将长期有效的项目别名、领域术语、工作区规则或环境注意事项写入 `.go/MEMORY.md`。 |
 
-### End-to-End Walkthrough
+### 完整使用流程
 
-1. **Start a task**:
-   Invoke `/go-new` with a rough idea or bug description. `go` probes the workspace in one call, alerts you if older tasks remain unarchived, checks `.go/MEMORY.md` and `.go/DECISIONS.md`, explores the codebase (or researches online for an empty directory), and presents 2–4 ranked options.
-2. **Approve the design**:
-   Once you pick an option, `go` writes `.go/active/<topic>/design.md` and stops. Review the file via the provided path; request adjustments or approve it.
-3. **Execute & resume anytime**:
-   Invoke `/go-run`. Each completed subtask updates `plan.md`, `## Resume Snapshot`, and `state.json`. If you close the session, switch models, or move to another agent, running `/go-run` resumes cleanly from disk.
-4. **Review the changes**:
-   After execution finishes, `go` marks the task `pending_review` and prompts `/go-review`. Address any Critical/Important findings, or explicitly instruct the agent to skip review.
-5. **Archive (mandatory)**:
-   Invoke `/go-archive`. Even with zero conversation history, `go` reconstructs outcomes from disk artifacts and `git diff`, writes `SUMMARY.md` (**Background**, **Approach**, **Conclusion**, plus `Supersedes`), prepends the lineage entry to `.go/DECISIONS.md`, and moves the folder to `.go/archive/YYYY-MM-DD-<topic>/`.
+1. **启动任务**
+   用 `/go-new` 提出初步想法或描述缺陷。`go` 一次调用即可探查工作区，提醒尚未归档的旧任务，检查 `.go/MEMORY.md` 和 `.go/DECISIONS.md`，查看代码库（空目录则在线调研），并对 2–4 个方案排序。
+2. **批准设计**
+   选定方案后，`go` 写入 `.go/active/<topic>/design.md` 并暂停。沿给出的路径查看文件，提出调整或批准设计。
+3. **执行并随时恢复**
+   调用 `/go-run`。每完成一个子任务，就更新 `plan.md`、`## Resume Snapshot` 和 `state.json`。关闭会话、更换模型或切换到其他代理后，再次调用 `/go-run` 即可从磁盘恢复。
+4. **审查改动**
+   执行结束后，`go` 将任务标记为 `pending_review` 并提示调用 `/go-review`。处理严重或重要问题，也可以明确要求跳过审查。
+5. **归档（必需）**
+   调用 `/go-archive`。即使没有聊天记录，`go` 也会根据磁盘文件和 `git diff` 还原结果，写入 `SUMMARY.md`（含 `Background`、`Approach`、`Conclusion` 和 `Supersedes`），在 `.go/DECISIONS.md` 顶部添加演进记录，并将目录移到 `.go/archive/YYYY-MM-DD-<topic>/`。
 
 ---
 
-## Workspace Artifacts
+## 工作区文件
 
-All runtime state is isolated inside `.go/`, supporting both single repositories and **multi-project parent folders**:
+所有运行时状态都保存在 `.go/` 内，支持单个仓库和**多项目父目录**。
 
 ```text
 .go/
-├── MEMORY.md                        # Durable folder-level memory (project aliases, rules, gotchas)
-├── DECISIONS.md                     # Reverse-chronological evolution ledger (A2 -> A1 -> A)
+├── MEMORY.md                        # 长期目录级记忆（项目别名、规则、注意事项）
+├── DECISIONS.md                     # 按时间倒序排列的演进记录（A2 -> A1 -> A）
 ├── active/
-│   └── <english-kebab-topic>/       # Topic folder (1–10 words)
-│       ├── state.json               # Machine-readable phase, size, review status, progress
-│       ├── design.md                # Approved design (S tasks embed Resume Snapshot & checklist)
-│       ├── plan.md                  # Resume Snapshot + verifiable subtasks (M/L tasks)
-│       └── SUMMARY.md               # Required archive summary (Background / Approach / Conclusion)
+│   └── <english-kebab-topic>/       # 主题目录（1–10 个单词）
+│       ├── state.json               # 机器可读的阶段、规模、审查状态和进度
+│       ├── design.md                # 已批准的设计（S 任务内嵌 Resume Snapshot 和清单）
+│       ├── plan.md                  # Resume Snapshot 和可验证的子任务（M/L 任务）
+│       └── SUMMARY.md               # 必需的归档摘要（Background / Approach / Conclusion）
 └── archive/
-    └── YYYY-MM-DD-<topic>/          # Immutable archived record
+    └── YYYY-MM-DD-<topic>/          # 不可变的归档记录
 ```
 
-### `MEMORY.md` vs. `DECISIONS.md`
+### `MEMORY.md` 与 `DECISIONS.md`
 
-- **`.go/MEMORY.md`** holds **stable workspace facts**: multi-project directory aliases (e.g., `api -> ./backend-service`), agreed domain terms (`## Project Aliases & Terms`), build/test commands, team conventions, and recurring environment gotchas. Resolved hierarchically across parent, root, and child folders.
-- **`.go/DECISIONS.md`** holds **chronological change history**: newest archived changes appear first with explicit `Supersedes` references and preserved `[Irreversible]` markers, ensuring future iterations build on the latest revision (`A1`) rather than reverting to an earlier design (`A`).
+- **`.go/MEMORY.md`** 保存**稳定的工作区信息**，例如多项目目录别名（`api -> ./backend-service`）、约定的领域术语（`## Project Aliases & Terms`）、构建和测试命令、团队约定及常见环境问题。按父目录、根目录和子目录分层查找。
+- **`.go/DECISIONS.md`** 保存**按时间排列的变更历史**。最新归档项放在顶部，明确记录 `Supersedes` 并保留 `[Irreversible]` 标记，后续迭代可以沿用最新版本 `A1`。
 
-> **Version Control Choice**: Commit `.go/` to share architectural memory across a team, or ignore `.go/` locally via `.gitignore` / `.git/info/exclude`.
-
----
-
-## Guardrails & Continuity
-
-- **No silent skipping of review**: Tasks stop at `pending_review` after execution; `go-cli.mjs archive` blocks archiving unless `reviewStatus` is `passed` or explicitly marked `skipped_by_user`.
-- **Mandatory archiving**: Archiving cannot be bypassed, including for bug fixes. Every new workflow preflight warns if previous tasks remain unarchived.
-- **Context-free archiving**: Archiving relies solely on disk artifacts (`state.json`, `design.md`, `plan.md`, `git diff`) so a brand-new session or agent can always close out unfinished housekeeping.
-- **Implementation-first boundary tests**: Code is implemented from `design.md` first; tests are added afterward against public seams/contracts—never test-first, never speculative, and never mirroring implementation formulas or over-mocking private internals.
-- **Conditional backend DDD**: `skills/go/references/ddd.md` (`Api -> Application -> Domain` boundaries, aggregates, ubiquitous language) loads strictly for backend domain work and is never loaded for frontend/UI, scripts, or config changes.
-- **Sanitization redline**: Secrets, tokens, passwords, connection strings, and sensitive personal/customer data are strictly redacted before writing any `.go/` file.
-- **Progressive disclosure**: Core `SKILL.md` stays minimal; phase-specific instructions under `skills/go/references/` are loaded strictly on demand.
+> **版本控制**：可提交 `.go/` 以在团队中共享架构记忆，也可通过 `.gitignore` 或 `.git/info/exclude` 在本地忽略。
 
 ---
 
-## CLI Reference
+## 约束与任务接续
 
-The bundled engine (`skills/go/scripts/go-cli.mjs`) is invoked automatically by agents and can also be run directly:
+- **审查只能明确跳过**：执行结束后任务停在 `pending_review`。`go-cli.mjs archive` 仅在 `reviewStatus` 为 `passed` 或明确标为 `skipped_by_user` 时允许归档。
+- **强制归档**：缺陷修复也必须归档。新工作流预检会提醒此前未归档的任务。
+- **无上下文归档**：只需依靠磁盘文件（`state.json`、`design.md`、`plan.md` 和 `git diff`），新会话或代理也能完成收尾。
+- **实现之后做边界测试**：先按 `design.md` 实现，再从公开接口和契约验证行为。禁止测试先行、推测性测试、照抄实现公式或过度模拟私有内部细节。
+- **按需应用后端 DDD**：`skills/go/references/ddd.md` 介绍 `Api -> Application -> Domain` 分层边界、聚合和统一语言，仅在后端领域工作中加载。前端、UI、脚本和配置变更跳过。
+- **脱敏红线**：任何 `.go/` 文件写入前，必须移除密钥、令牌、密码、连接字符串和敏感个人或客户数据。
+- **按需加载**：核心 `SKILL.md` 保持精简，`skills/go/references/` 下的说明仅在进入相应阶段时读取。
+
+---
+
+## CLI 参考
+
+代理会自动调用内置引擎（`skills/go/scripts/go-cli.mjs`），也可直接运行。
 
 ```bash
-# Single-call workspace, CodeGraph, memory, decision, and active-task probe (JSON or table)
+# 单次调用探查工作区、CodeGraph、记忆、决策和活跃任务（JSON 或表格）
 node skills/go/scripts/go-cli.mjs probe [--root <dir>] [--table]
 
-# Compact Markdown status table (or --json)
+# 简明 Markdown 状态表（也可用 --json）
 node skills/go/scripts/go-cli.mjs status [--root <dir>] [--json]
 
-# Initialize a new active topic (validates lowercase kebab-case, <= 10 words)
+# 初始化活跃主题（校验小写 kebab-case，最多 10 个单词）
 node skills/go/scripts/go-cli.mjs init <topic> [--size S|M|L] [--project <rel>] [--supersedes <prev>]
 
-# Update state.json atomically
+# 原子更新 state.json
 node skills/go/scripts/go-cli.mjs update <topic> [--phase <phase>] [--review pending|passed|skipped_by_user] [--done N] [--total N]
 
-# Enforce review & SUMMARY.md, prepend DECISIONS.md, and move to .go/archive/
+# 校验审查状态和 SUMMARY.md，在 DECISIONS.md 顶部添加记录并移到 .go/archive/
 node skills/go/scripts/go-cli.mjs archive <topic> [--supersedes <prev>] [--force]
 
-# Inspect or append to hierarchical .go/MEMORY.md
+# 查看分层的 .go/MEMORY.md 或向其中追加规则
 node skills/go/scripts/go-cli.mjs memory show [--root <dir>]
 node skills/go/scripts/go-cli.mjs memory add --section "<section>" --text "<rule>" [--root <dir>]
 ```
 
 ---
 
-## Verification & Changelog
+## 验证与更新日志
 
-Run the zero-dependency test suite using Node's built-in test runner:
+使用 Node 自带的测试运行器执行零依赖测试。
 
 ```bash
 node --test test/go-cli.test.mjs
 ```
 
-See [CHANGELOG.md](./CHANGELOG.md) for the complete version history and change log.
+完整版本历史见[更新日志](./CHANGELOG.md)。
 
-## License
+## 许可证
 
-Released under the [MIT License](./LICENSE).
+本项目以 [MIT 许可证](./LICENSE)发布。另附[中文译文](./LICENSE.zh-CN.md)。
