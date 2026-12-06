@@ -1,35 +1,38 @@
-# Stage 6: Boundary Verification & Evidence
+# 阶段 6：边界验证与证据
 
-Goal: prove the completed implementation actually works at its public boundaries before requesting review—with real command output, zero speculative tests, and zero unverified claims.
+提请审查前，用真实命令输出证明实现符合公开边界上的行为契约。所有测试应针对已实现行为，所有结论都要有证据。
 
-## 1. Post-Implementation Boundary Testing
+## 1. 实现后的边界测试
 
-Now that production code is implemented against `design.md`:
-- **When to write tests**: Required for any non-trivial logic (branches, loops, parsers, domain invariants, bug-fix regressions, security/financial rules, new CLI/module). Trivial copy/config tweaks need no artificial test.
-- **Public-Seam Anchoring**:
-  - Test through **public boundaries / behavioral contracts (seams)** using concrete inputs, expected outputs, or domain invariants.
-  - For `bugfix` tracks, add a regression test proving the exact reproduced bug now passes.
-- **Strict Anti-Patterns (Forbidden)**:
-  - Never write tests *before* implementing the code.
-  - Never write speculative or hypothetical tests for unbuilt/unasked behavior.
-  - Never write tautological/mirror tests that copy implementation logic to compute expected values.
-  - Never over-mock private internal methods or framework plumbing when a clean seam or real lightweight fixture works.
+按 `design.md` 完成生产代码的实现后，按以下规则处理测试。
 
-## 2. Run Real Verification Commands (Evidence Before Claims)
+- **何时写测试**。任何非平凡逻辑均须测试，包括分支、循环、解析器、领域不变量、缺陷回归、安全或财务规则、新 CLI 或模块。简单文案和配置微调无需刻意增加测试。
+- **围绕公开边界测试**。
+  - 通过**公开接口和行为契约**，用具体输入、预期输出或领域不变量验证。
+  - `bugfix` 路线应添加回归测试，证明此前复现的缺陷已修复。
+- **严禁以下做法**。
+  - 实现代码前先写测试。
+  - 为未实现或用户未要求的行为写推测性、假设性测试。
+  - 照抄实现逻辑计算期望值，写出恒真或复刻实现的测试。
+  - 可以通过清晰的公开边界或轻量真实夹具测试时，仍过度模拟私有方法或框架内部实现。
 
-Run every applicable check from `design.md`'s **Verification Strategy** (build, typecheck, lint, unit/integration tests):
-- Read actual exit codes and full failure summaries—never claim "passing" from memory or partial runs.
-- If a check fails, fix the root cause (not by weakening assertions) and re-run until green.
+## 2. 运行真实验证命令
 
-## 3. Record Evidence & Hand Off to Stage 7
+运行 `design.md` 的**验证策略**中所有适用检查，包括构建、类型检查、代码检查、单元测试或集成测试。
 
-1. Mark the verification task `[x]` in `plan.md` (or `design.md`) and paste concise verification evidence (exact command + pass/fail count) under `## Resume Snapshot` → `Verification Evidence` (redacted).
-2. Update `state.json`:
+- 检查真实的退出码及完整的失败摘要。以实际运行结果为准，避免根据记忆或不完整的运行声称通过。
+- 如果检查失败，修复根因并重新运行，直至通过。保留断言的验证力度。
+
+## 3. 记录证据并转入阶段 7
+
+1. 将 `plan.md` 或 `design.md` 中的验证任务标为 `[x]`，在 `## Resume Snapshot` 的 `Verification Evidence` 下粘贴简明、已脱敏的证据，包括确切命令和通过、失败数量。
+2. 更新 `state.json`。
+
    ```bash
    node "<SKILL_DIR>/scripts/go-cli.mjs" update "<topic>" \
      --phase pending_review \
      --verify passed \
      --done <N> --total <N>
    ```
-3. Summarize concisely what changed, what commands passed, and **explicitly prompt**:
-   - **Next step**: Run **`/go-review`** (recommended) — or explicitly confirm skipping review — followed by mandatory **`/go-archive`**.
+
+3. 简述改动和通过的验证命令，并**明确提示**下一步运行 **`/go-review`**（推荐）。用户也可明确确认跳过审查，随后执行必需的 **`/go-archive`**。

@@ -1,42 +1,44 @@
-# Stage 1: Intake, Probe & Track Selection
+# 阶段 1：接收任务、探查与选择路线
 
-Goal: gather complete workspace context in **one tool call** and route the user to the leanest valid track without wasting tokens.
+通过**一次工具调用**收集完整的工作区上下文，为用户选择足以完成任务的最精简路线。
 
-## 1. Run Single-Call Probe
+## 1. 运行单次探查
 
 ```bash
 node "<SKILL_DIR>/scripts/go-cli.mjs" probe
 ```
 
-Inspect the returned JSON in one pass:
-- **`activeTasks`**: Any unarchived work across root and child projects.
-- **`isEmpty` / `isMultiProject` / `projects`**: Determines greenfield vs. single-repo vs. multi-project parent workspace.
-- **`codegraph`**: `{ available, initialized }` for tiered search decisions.
-- **`memory`**: Paths to existing `.go/MEMORY.md` files (parent, root, child).
-- **`decisions`**: Top 5 recent archived entries in `.go/DECISIONS.md`.
+一次检查返回的 JSON。
 
-## 2. Unarchived Task Gate
+- **`activeTasks`** 为根项目和子项目中尚未归档的工作。
+- **`isEmpty`、`isMultiProject`、`projects`** 用于区分从零搭建、单仓库和多项目父目录。
+- **`codegraph`** 返回 `{ available, initialized }`，用于决定如何分级搜索。
+- **`memory`** 指向父目录、根目录及子目录中已有的 `.go/MEMORY.md`。
+- **`decisions`** 提供 `.go/DECISIONS.md` 中最近 5 条归档记录。
 
-- **If the user invoked `/go` (bare router)**:
-  - 1 active task exists → present its current stage (`phase`, `tasks`, `nextStep`) and offer to resume immediately at that exact stage.
-  - Multiple active tasks exist → show `go-cli.mjs status` table and ask which task to resume/archive, or whether to open a new task.
-  - No active tasks exist → classify the request and proceed below.
-- **If starting a new task while `activeTasks` is non-empty**:
-  - Highlight any task stuck in `pending_review` or `pending_archive` first.
-  - Give three crisp choices: **(1) Archive finished old task first**, **(2) Resume old task**, or **(3) Open new task alongside it**.
+## 2. 检查未归档任务
 
-## 3. Load Durable Context (Batched Parallel Reads)
+- **用户直接调用 `/go`** 时，根据活跃任务数量处理。
+  - 有 1 个任务，展示其当前阶段（`phase`、`tasks`、`nextStep`），并建议从当前阶段立即恢复。
+  - 有多个任务，显示 `go-cli.mjs status` 表格，询问要恢复或归档哪个任务，或者是否新开任务。
+  - 没有活跃任务，按下文对请求分类。
+- **如果 `activeTasks` 非空且要开始新任务**。
+  - 首先提示停留在 `pending_review` 或 `pending_archive` 的任务。
+  - 提供三个选择，即**先归档已完成的旧任务**、**恢复旧任务**或**同时开启新任务**。
 
-In a single turn, batch read:
-1. All relevant `.go/MEMORY.md` files (parent + root + target child project).
-2. If the new request touches a topic appearing in `decisions.recent`, read the **latest** matching `.go/archive/YYYY-MM-DD-<topic>/SUMMARY.md` so the change evolves `A1 -> A2` instead of regressing to `A`.
+## 3. 批量并行读取长期上下文
 
-## 4. Classify Track & Size
+在同一轮读取以下内容。
 
-| Signal | Track | Size | Next Stage |
+1. 父目录、根目录和目标子项目中所有相关的 `.go/MEMORY.md`。
+2. 如果新请求涉及 `decisions.recent` 中的某个主题，读取**最新**匹配的 `.go/archive/YYYY-MM-DD-<topic>/SUMMARY.md`，让本次改动沿 `A1 -> A2` 继续演进。
+
+## 4. 划分路线和规模
+
+| 任务特征 | 路线 | 规模 | 下一阶段 |
 | :--- | :--- | :---: | :--- |
-| Bug, crash, wrong output, regression, flaky test | `bugfix` | `S` or `M` | Stage 2B ([02-discover.md](./02-discover.md)) |
-| Small localized edit with clear scope (1–2 files, no arch forks) | `quick` | `S` | Stage 3 ([03-design.md](./03-design.md)) |
-| New feature, cross-module refactor, architecture change, empty repo | `feature` | `M` or `L` | Stage 2A ([02-discover.md](./02-discover.md)) |
+| 缺陷、崩溃、错误输出、回归或不稳定的测试 | `bugfix` | `S` 或 `M` | 阶段 2B（[02-discover.md](./02-discover.md)） |
+| 范围清楚的小型局部改动（1–2 个文件，无架构决策） | `quick` | `S` | 阶段 3（[03-design.md](./03-design.md)） |
+| 新功能、跨模块重构、架构变更或空仓库 | `feature` | `M` 或 `L` | 阶段 2A（[02-discover.md](./02-discover.md)） |
 
-For multi-project parent folders (`isMultiProject: true`), confirm the target child project(s) using aliases from `.go/MEMORY.md` (ask once only if ambiguous) before proceeding.
+如果是多项目父目录（`isMultiProject: true`），先利用 `.go/MEMORY.md` 中的别名确认目标子项目。只有存在歧义时才询问一次。

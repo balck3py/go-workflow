@@ -1,10 +1,10 @@
-# Stage 3: Architecture & Design Gate (Hard Planning Boundary)
+# 阶段 3：架构设计与强制审批
 
-Goal: lock scope, non-goals, reused modules, and irreversible decisions into a concise `design.md`, then **stop for explicit user approval**.
+在简洁的 `design.md` 中明确范围、排除项、复用的模块和难以撤销的决策，然后**暂停，等待用户明确批准**。
 
-## 1. Initialize Topic Folder
+## 1. 初始化主题目录
 
-Choose a clear English **kebab-case** topic slug (**1–10 words**, ideally 2–5 words, e.g. `fix-dicom-cache-eviction` or `add-oauth-token-rotation`).
+选用清楚的英文 **kebab-case** 主题名，**1–10 个单词**，最好为 2–5 个，例如 `fix-dicom-cache-eviction` 或 `add-oauth-token-rotation`。
 
 ```bash
 node "<SKILL_DIR>/scripts/go-cli.mjs" init "<topic>" \
@@ -14,53 +14,54 @@ node "<SKILL_DIR>/scripts/go-cli.mjs" init "<topic>" \
   [--supersedes <prev-topic>]
 ```
 
-## 2. Write `.go/active/<topic>/design.md`
+## 2. 编写 `.go/active/<topic>/design.md`
 
-Keep `design.md` tight, factual, and strictly redacted (zero secrets/tokens):
+`design.md` 应简洁、准确并严格脱敏，禁止写入密钥或令牌。
 
 ```markdown
-# Design: <Title>
+# Design: <标题>
 
 - **Topic**: `<topic>` | **Track**: `<feature|bugfix|quick>` | **Size**: `<S|M|L>`
-- **Project**: `<root or child path>` | **Supersedes**: `<prev-topic or none>`
+- **Project**: `<根或子项目路径>` | **Supersedes**: `<prev-topic or none>`
 
-## Problem & Goal
-2–4 lines on what is broken or needed, and why now.
-(For `bugfix`: include confirmed root cause and repro evidence.)
+## 问题与目标
+用 2–4 行说明出现的问题或需要的能力，以及为什么是现在。
+（`bugfix` 路线应包含已确认的根因和复现证据。）
 
-## Chosen Approach
-Selected approach and why it beats alternatives.
+## 选定方案
+说明选用的方案，以及它优于其他方案的原因。
 
-## Reused Existing Modules
-- `<path/symbol>` — how existing code/patterns are reused or extended.
+## 复用的现有模块
+- `<path/symbol>`，说明如何复用或扩展已有代码和模式。
 
-## Scope & Behavioral Changes
-- Exact files/modules affected and observable behavior changes.
-- (Backend DDD only: Domain aggregate/invariants & `Api -> Application -> Domain` boundaries.)
+## 范围与行为变化
+- 写明受影响的文件或模块及可观察到的行为变化。
+- 如涉及后端 DDD，说明领域聚合、不变量以及 `Api -> Application -> Domain` 的边界。
 
-## Explicitly Out of Scope (Ponytail Guardrail)
-- Concrete features, refactors, or abstractions we are NOT doing.
+## 明确排除的范围（Ponytail 约束）
+- 列出本次明确排除的功能、重构或抽象。
 
-## Key Decisions & Assumptions
-- Locked decisions from discovery.
-- Tag hard-to-reverse decisions (schema, public contracts, auth/storage) with `[Irreversible]` and a 1-line rationale.
+## 关键决策与假设
+- 写明探索阶段已经确定的决策。
+- 用 [Irreversible] 标记难以撤销的决策（如数据结构、公共契约、鉴权或存储），并用一行说明理由。
 
-## Verification Strategy
-- Exact post-implementation boundary tests and real build/test commands that will prove correctness.
+## 验证策略
+- 列出用来证明正确性的具体边界测试和真实构建或测试命令，待实现后执行。
 ```
 
-### Compact Fast Lane (`quick` Track / `S` Size)
-For `S`-sized tasks, append `## Resume Snapshot` and a short `## Tasks` checklist directly at the bottom of `design.md` so Stage 4 (`plan.md`) is skipped cleanly without redundant files.
+### 精简快速路线（`quick` 路线或 `S` 规模）
 
-## 3. Hard Planning Boundary (Mandatory Stop)
+`S` 任务直接在 `design.md` 底部加上 `## Resume Snapshot` 和简短的 `## Tasks` 清单，即可跳过阶段 4，省去重复的 `plan.md`。
 
-Update state:
+## 3. 更新状态并暂停等待审批
+
 ```bash
 node "<SKILL_DIR>/scripts/go-cli.mjs" update "<topic>" --phase awaiting_approval
 ```
 
-**STOP IMMEDIATELY.**
-- Present a clickable link to `.go/active/<topic>/design.md`.
-- Summarize the approach, reused modules, and any `[Irreversible]` decisions in 3–5 lines.
-- Ask the user to approve before moving to Stage 4 (`/go-plan`) or Stage 5 (`/go-run` for `S` tasks).
-- **Zero edits to project source code are permitted before explicit user approval.**
+**立即暂停。**
+
+- 给出 `.go/active/<topic>/design.md` 的可点击链接。
+- 用 3–5 行概括方案、复用的模块和 `[Irreversible]` 决策。
+- 请用户批准后再进入阶段 4（`/go-plan`），`S` 任务则进入阶段 5（`/go-run`）。
+- **明确批准前禁止编辑项目源代码。**

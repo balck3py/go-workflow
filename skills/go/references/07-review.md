@@ -1,46 +1,52 @@
-# Stage 7: Dual Code Review & Fix Loop
+# 阶段 7：双重代码审查与修复
 
-Goal: catch functional gaps, architecture drift, edge-case bugs, fake tests, and over-engineering quickly—never letting review get silently skipped.
+快速发现功能遗漏、架构漂移、边缘缺陷、失真的测试和过度设计。只有用户明确确认时才可跳过审查。
 
-## 1. Reviewer Setup
+## 1. 安排审查
 
-- **`M`/`L` tasks (when subagent tools are available)**: Dispatch a fresh isolated reviewer subagent containing ONLY: `design.md`, `plan.md`, `git diff`, and verification output (plus connected callers via `codegraph callers` if available).
-- **`S` tasks (or hosts without subagents)**: Perform a focused inline review by inspecting the actual `git diff` and connected callers (never review from memory alone).
+- **`M` 或 `L` 任务（有子代理工具时）**。派一个新的隔离审查子代理，只提供 `design.md`、`plan.md`、`git diff` 和验证输出。可用时一并提供 `codegraph callers` 查到的相关调用方。
+- **`S` 任务（或宿主没有子代理工具时）**。在主会话检查实际的 `git diff` 和相关调用方，进行聚焦审查。
 
-## 2. Two-Pass Audit Checklist
+## 2. 双重审查清单
 
-### Pass A — Design, Scope & Architecture Alignment
-- Every requirement in `design.md` is satisfied; nothing from **Explicitly Out of Scope** crept in.
-- Every affected caller, fixture, and config was updated.
-- **Conditional Backend DDD**: If the diff touches backend Domain/Application/API layers, check `Api -> Application -> Domain` boundaries, aggregate invariants, and ubiquitous language per [ddd.md](./ddd.md). Skip completely for frontend/UI or scripts.
+### 第一轮：设计、范围和架构一致性
 
-### Pass B — Quality, Security, Test Integrity & Anti-Bloat
-- **Correctness & Edge Cases**: null/empty/error paths, race conditions, state consistency.
-- **Security & Sanitization**: validation at trust boundaries, no data-loss paths, no secrets/credentials leaked in code or `.go/` files.
-- **Ponytail Minimalism**: flag unnecessary wrappers, speculative options, dead code, or duplicated logic already available in the codebase; check any `shortcut:` comments are accurate and justified.
-- **Test Quality Audit**: reject speculative tests, tautological/mirror tests deriving expected values via the same implementation logic, and fragile tests over-mocking private internals.
+- `design.md` 中每项要求均已满足，明确排除的内容均在范围之外。
+- 已更新每个受影响的调用方、夹具和配置。
+- **按需应用后端 DDD**。差异涉及后端领域层、应用层或 API 层时，按 [ddd.md](./ddd.md) 检查 `Api -> Application -> Domain` 的分层边界、聚合不变量和统一语言。前端、UI 或脚本跳过。
 
-## 3. Ranked Findings & Capped Fix Loop
+### 第二轮：质量、安全、测试可靠性和改动是否精简
 
-Report findings ranked by severity (**Critical / Important / Minor**) with exact `file:line` references and plain-language fixes:
+- **正确性和边缘情况**。检查空值、空输入、错误路径、竞态条件和状态一致性。
+- **安全与脱敏**。在信任边界进行校验，避免数据丢失，确保代码和 `.go/` 文件中无密钥或凭据泄漏。
+- **Ponytail 极简原则**。标出不必要的包装、推测性选项、死代码和现有代码库中已有的重复逻辑。检查已有的 `shortcut:` 注释是否准确、是否有充分理由。
+- **测试质量审计**。拒绝推测性测试、使用同样的实现逻辑计算期望值的恒真或照抄式测试，以及过度模拟私有内部细节的脆弱测试。
 
-- **Critical or Important issues found**:
-  - Fix them, re-run Stage 6 verification commands, and re-verify the touched diff.
-  - Cap automated fix loops at **2 rounds**; escalate to the user if still unresolved.
-- **Approved (zero Critical/Important issues)**:
+## 3. 按严重程度报告发现并限制修复轮数
+
+按严重程度（严重、重要、轻微）排列问题，给出准确的 `file:line` 引用，以及易懂的修复方案。
+
+- **发现严重或重要问题**。
+  - 修复后重新运行阶段 6 的验证命令，复查修改处。
+  - 自动修复最多 **2 轮**。仍未解决时交给用户决定。
+- **审查通过（无严重或重要问题）**。
+
   ```bash
   node "<SKILL_DIR>/scripts/go-cli.mjs" update "<topic>" \
     --phase pending_archive \
     --review passed
   ```
-  Immediately remind the user to run mandatory **`/go-archive`**.
 
-## 4. Explicit-Only Skip Protocol
+  立即提醒用户运行必需的 **`/go-archive`**。
 
-Review is **never skipped silently**. Only if the user explicitly confirms skipping review:
+## 4. 明确跳过审查的流程
+
+只有用户明确确认跳过审查时，才运行以下命令。
+
 ```bash
 node "<SKILL_DIR>/scripts/go-cli.mjs" update "<topic>" \
   --phase pending_archive \
   --review skipped_by_user
 ```
-Then immediately remind the user to run mandatory **`/go-archive`**.
+
+随后立即提醒用户执行必需的 **`/go-archive`**。

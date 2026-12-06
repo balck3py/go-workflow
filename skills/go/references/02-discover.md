@@ -1,40 +1,44 @@
-# Stage 2: Discovery — Brainstorm (Track F) or Systematic Diagnose (Track B)
+# 阶段 2：探索、头脑风暴（路线 F）或系统化诊断（路线 B）
 
-Goal: eliminate ambiguity and root-cause guesswork **before** designing or editing code.
-
----
-
-## Track F (Feature / Greenfield): Grounded Brainstorming
-
-### 1. Ground in Reality First (Single Batched Turn)
-- **Empty directory (`isEmpty: true`)**: Use web search (if available) + engineering judgment to survey proven stacks/patterns and avoid reinventing wheels.
-- **Existing repository**: Batch-read project manifests, entry points, and—when `codegraph.available` is true—run `codegraph explore` / `query` (`init` first if uninitialized) to map existing conventions and reusable modules. Never ask questions the codebase or `MEMORY.md` already answers.
-- **Conditional Backend DDD**: If—and **only** if—the change designs or modifies backend Domain/Application/API layers, read [ddd.md](./ddd.md) now. Never load it for frontend/UI, scripts, or pure config work.
-
-### 2. Decision-Tree Grilling (≤ 3 Rounds Hard Cap)
-- Identify only unresolved forks that materially change architecture, contracts, or data flow.
-- Walk the decision tree **upstream first** (root constraints before downstream details), asking at most **1–2 questions per turn**.
-- **Attach a concrete recommended default answer to every question** so the user can approve all defaults in one word or override a single item.
-- For minor non-architectural details, make sensible assumptions and document them in `design.md`.
-
-### 3. Present 2–4 Ranked Options
-Once key forks are clear, present **2 to 4 concrete approaches** ranked from **most recommended to least recommended**:
-- Core mechanism & **existing modules reused** (mandatory for existing repos)
-- Trade-offs (complexity, risk, reversibility)
-- **Ponytail minimalism verdict** (smallest complete diff? any new dependency?)
-
-Wait for the user to pick an option, then move to [03-design.md](./03-design.md).
+在设计或编辑代码之前消除歧义，并用证据确认根因。
 
 ---
 
-## Track B (Bugfix / Incident): Systematic Root-Cause Diagnosis
+## 路线 F（功能或从零搭建）：基于现状的头脑风暴
 
-Never jump to speculative patches. Isolate the actual root cause first:
+### 1. 先了解现状（同一轮批量完成）
 
-1. **Reproduce & Capture Evidence**: Identify exact repro steps, failing command/test, stack trace, or observed vs. expected behavior.
-2. **Trace Callers & Data Flow**: Use `codegraph callers` / `node` / `impact` (if available) or targeted reads in one batched turn to locate where the bad state originates—not merely where the symptom surfaces.
-3. **Rule Out Hypotheses Explicitly**: Record disproved hypotheses as `Dead Ends` so no future session repeats them.
-4. **Assess Blast Radius**: List every caller, test, and config affected by fixing the root cause in shared code.
-5. **Present Root Cause & Minimal Fix Options**:
-   - If one obvious minimal root fix exists, explain the root cause + blast radius concisely and move straight to [03-design.md](./03-design.md).
-   - If fixing it involves trade-offs (e.g., compatibility vs. schema fix), present **2–3 ranked options** and let the user pick.
+- **空目录（`isEmpty: true`）**。结合可用的在线搜索与工程判断，调研经过验证的技术栈和模式，避免重复造轮子。
+- **现有仓库**。批量读取项目清单和入口。`codegraph.available` 为真时，运行 `codegraph explore` 或 `query`，未初始化时先运行 `init`，梳理现有约定和可复用模块。代码库或 `MEMORY.md` 已有答案的问题直接查阅。
+- **按需应用后端 DDD**。仅在设计或修改后端领域层、应用层或 API 层时读取 [ddd.md](./ddd.md)。前端、UI、脚本和纯配置工作跳过。
+
+### 2. 按决策树提问（严格限制为最多 3 轮）
+
+- 只找出会实质影响架构、契约或数据流的未决分岔。
+- **先处理上游决策**，了解根本约束后再问下游细节。每轮最多 **1–2 个问题**。
+- **每个问题都给出具体的推荐默认答案**，方便用户一次批准所有默认值，或单独调整某项。
+- 对于不影响架构的次要细节，做出合理假设并写入 `design.md`。
+
+### 3. 提供 2–4 个排序后的方案
+
+关键分岔明确后，提出 **2–4 个具体方案**，**按推荐程度从高到低排列**。每项说明以下内容。
+
+- 核心机制和**复用的现有模块**（现有仓库必填）
+- 复杂度、风险和可逆性方面的取舍
+- **Ponytail 极简评估**，包括改动是否最小且完整，是否新增依赖
+
+等待用户选定方案，再进入 [03-design.md](./03-design.md)。
+
+---
+
+## 路线 B（缺陷或故障）：系统化根因诊断
+
+先定位实际根因，再设计补丁。
+
+1. **复现并收集证据**。明确复现步骤、失败的命令或测试、堆栈跟踪，或实际行为与预期行为的差异。
+2. **追踪调用方和数据流**。如果 CodeGraph 可用，使用 `codegraph callers`、`node` 或 `impact`。也可在一轮内批量读取相关代码。追踪异常状态的源头。
+3. **明确排除假设**。把已证伪的假设记到 `Dead Ends` 中，避免后续会话重复尝试。
+4. **评估影响范围**。列出在共享代码中修复根因时会受影响的每个调用方、测试和配置。
+5. **说明根因与最小修复方案**。
+   - 如果有一种明确的最小根因修复，简述根因及影响范围，直接进入 [03-design.md](./03-design.md)。
+   - 如果修复涉及取舍（例如兼容性和数据结构修正之间的取舍），给出 **2–3 个排序后的方案**，由用户选择。

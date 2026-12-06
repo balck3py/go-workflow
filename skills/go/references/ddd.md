@@ -1,17 +1,20 @@
-# Conditional Backend DDD Guide
+# 按需使用的后端 DDD 指南
 
-**Activation gate**: Read and apply this guide **ONLY** when designing or modifying backend services / domain layers (e.g., `Api -> Application -> Domain` architectures). **NEVER** load or apply it to frontend/UI work, CLI scripts, build configs, or trivial infra tweaks.
+**适用条件**。仅在设计或修改后端服务、领域层（例如 `Api -> Application -> Domain` 架构）时读取并应用本指南。前端、UI、CLI 脚本、构建配置或简单基础设施调整均跳过。
 
-## 1. Ubiquitous Language
-- Reuse the project's established domain terms consistently across classes, methods, events, and docs.
-- Record any ambiguous or newly agreed domain term in `.go/MEMORY.md` under `## Project Aliases & Terms` (never create a separate glossary file).
+## 1. 统一语言
 
-## 2. Layer Boundaries (`Api -> Application -> Domain`)
-- **Api / Transport**: HTTP/gRPC/message serialization, auth, and input validation only. Map to/from DTOs; never leak Domain entities directly across transport boundaries.
-- **Application**: Orchestrates use cases, transactions, and external ports/repositories. Keep business invariants out of Application handlers.
-- **Domain**: Owns core business rules, value objects, entities, aggregates, and domain events. Keep Domain free of framework, ORM, and transport dependencies.
+- 类、方法、事件和文档都统一使用项目已有的领域术语。
+- 将有歧义或新约定的术语记在 `.go/MEMORY.md` 的 `## Project Aliases & Terms` 下，无需另建术语表。
 
-## 3. Aggregate & Seam Discipline
-- Enforce invariants inside the owning aggregate root; modify state through explicit intention-revealing methods, not public property bags.
-- Keep aggregates small: reference other aggregates by ID rather than deep object graphs.
-- Design clean ports/interfaces (seams) at the Application/Infrastructure boundary so Domain and Application behavior can be verified cleanly without mocking internal Domain mechanics.
+## 2. 分层边界（`Api -> Application -> Domain`）
+
+- **API 或传输层**只负责 HTTP、gRPC 或消息序列化、身份验证和输入校验。通过 DTO 双向映射，避免领域实体直接越过传输边界。
+- **应用层**编排用例、事务、外部端口和仓储。业务不变量归领域层所有。
+- **领域层**负责核心业务规则、值对象、实体、聚合和领域事件。领域层独立于框架、ORM 和传输协议。
+
+## 3. 聚合与接口边界
+
+- 在所属聚合根内维护不变量，通过明确表达意图的方法修改状态，避免直接操作公开属性。
+- 保持聚合小巧，通过 ID 引用其他聚合，避免形成层层嵌套的对象图。
+- 在应用层和基础设施层的边界设计清晰的端口和接口，让领域层及应用层行为可独立验证，无需模拟领域内部机制。

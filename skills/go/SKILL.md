@@ -1,66 +1,65 @@
 ---
 name: go
 description: >
-  Engineered, low-token, resumable 8-stage AI development workflow with 3
-  adaptive tracks (Feature, Bugfix/Debug, Quick). Unites decision-tree
-  discovery, systematic debugging, hard design gates, task-DAG planning with
-  file ownership, Ponytail minimalism, tiered CodeGraph search, post-code
-  boundary verification, dual code review, sanitized mid-task handoff,
-  mandatory lineage archiving, and hierarchical workspace memory.
+  精简令牌开销、可恢复的八阶段 AI 开发工作流，内含新功能、缺陷修复或调试、
+  快速调整三条自适应路线。整合决策树探索、系统化调试、强制设计审批、
+  带文件归属的任务 DAG 规划、Ponytail 极简原则、CodeGraph 分级搜索、
+  实现后边界验证、双重代码审查、脱敏的中途交接、记录演进沿革的强制归档，
+  以及分层工作区记忆。
 license: MIT
 ---
 
-# `go` (v2) — Engineered 8-Stage Resumable Workflow
+# `go`（v2）可恢复的八阶段开发工作流
 
-Three adaptive tracks (**Feature**, **Bugfix**, **Quick**) across **8 orthogonal stages** so every engineering concern has one crisp home—without bureaucracy or token bloat.
+提供**新功能、缺陷修复和快速调整**三条自适应路线，按**八个职责独立的阶段**开展工程工作，减少不必要的流程和令牌开销。
 
-## 0. First Action (Always 1 Call)
+## 0. 首个动作（始终只调用一次）
 
-Resolve `<SKILL_DIR>` to the directory containing this `SKILL.md` and run:
+将 `<SKILL_DIR>` 替换为此 `SKILL.md` 所在的目录，并运行以下命令。
 
 ```bash
 node "<SKILL_DIR>/scripts/go-cli.mjs" probe
 ```
 
-This single call surfaces workspace mode (empty / single-project / multi-project), CodeGraph readiness, hierarchical `.go/MEMORY.md`, recent `.go/DECISIONS.md` lineage (`A -> A1 -> A2`), and all unarchived tasks under `.go/active/`.
+一次调用返回工作区模式（空目录、单项目或多项目）、CodeGraph 就绪状态、各层 `.go/MEMORY.md`、近期 `.go/DECISIONS.md` 演进沿革（`A -> A1 -> A2`），以及 `.go/active/` 下全部未归档任务。
 
-- Load any discovered `.go/MEMORY.md` immediately (parent → root → target child).
-- Scan top `.go/DECISIONS.md` entries before proposing changes so work builds on the latest revision (`A1`), never outdated `A`.
-- If unarchived tasks exist when starting new work, show a concise status table and ask whether to **resume**, **archive** the old task first, or **start alongside it**.
+- 立即加载发现的 `.go/MEMORY.md`，依次查看父目录、根目录和目标子项目。
+- 提出变更前浏览 `.go/DECISIONS.md` 顶部记录，确保沿用最新版本 `A1`。
+- 如开始工作时存在未归档任务，显示简要状态表，请用户选择**恢复现有任务**、**先归档旧任务**或**同时启动新任务**。
 
-## 1. Adaptive Tracks (Skip Unneeded Ceremony)
+## 1. 自适应路线
 
-| Track | When to Use | Active Stages |
+| 路线 | 适用场景 | 经过的阶段 |
 | :--- | :--- | :--- |
-| **`feature`** (`M`/`L`) | New features, refactors, greenfield builds | `1 Probe → 2 Brainstorm → 3 Design (gate) → 4 Plan DAG → 5 Execute → 6 Verify → 7 Review → 8 Archive` |
-| **`bugfix`** (`S`/`M`) | Bugs, regressions, production incidents | `1 Probe → 2 Systematic Diagnose → 3 Fix Design (gate) → [4 Plan if M] → 5 Execute → 6 Verify → 7 Review → 8 Archive` |
-| **`quick`** (`S`) | Localized tweaks, small well-defined edits | `1 Probe → 3 Compact Design+Plan (gate) → 5 Execute → 6 Verify → 7 Light Review → 8 Archive` |
+| **`feature`**（`M` 或 `L`） | 新功能、重构、从零搭建 | 1 探查 → 2 头脑风暴 → 3 设计审批 → 4 任务 DAG 规划 → 5 执行 → 6 验证 → 7 审查 → 8 归档 |
+| **`bugfix`**（`S` 或 `M`） | 缺陷、回归、生产故障 | 1 探查 → 2 系统化诊断 → 3 修复设计审批 → 4 规划（仅 `M`）→ 5 执行 → 6 验证 → 7 审查 → 8 归档 |
+| **`quick`**（`S`） | 局部调整、定义清楚的小改动 | 1 探查 → 3 精简设计和规划并审批 → 5 执行 → 6 验证 → 7 轻量审查 → 8 归档 |
 
-## 2. Progressive Phase Routing (Load Only the Active Stage)
+## 2. 按阶段加载指南
 
-Never preload all references. Read **only** the file for the current stage:
+**只读取**当前阶段对应的文档。
 
-| Shortcut / Intent | Stage | Reference File |
+| 快捷命令或意图 | 阶段 | 参考文件 |
 | :--- | :--- | :--- |
-| `/go` (smart router) | Auto-route | [references/01-probe.md](./references/01-probe.md) |
-| `/go-new`, `/go:new` | 1–3 · Feature Discovery & Design Gate | [references/02-discover.md](./references/02-discover.md) → [references/03-design.md](./references/03-design.md) |
-| `/go-debug`, `/go:debug` | 1–3 · Bugfix Systematic Diagnosis & Fix Gate | [references/02-discover.md](./references/02-discover.md) → [references/03-design.md](./references/03-design.md) |
-| `/go-plan`, `/go:plan` | 4 · Task DAG, File Ownership & Isolation | [references/04-plan.md](./references/04-plan.md) |
-| `/go-run`, `/go:run` | 5–6 · Execute / Resume & Boundary Verify | [references/05-execute.md](./references/05-execute.md) → [references/06-verify.md](./references/06-verify.md) |
-| `/go-review`, `/go:review` | 7 · Dual Code Review & Fix Loop | [references/07-review.md](./references/07-review.md) |
-| `/go-archive`, `/go:archive` | 8 · Delivery, Mandatory Archive & Memory | [references/08-archive.md](./references/08-archive.md) |
-| `/go-handoff`, `/go handoff` | Mid-Task Sanitized Handoff | [references/05-execute.md](./references/05-execute.md) §5 |
-| `/go-status`, `/go:status` | Instant Status & Debt Snapshot | Run `go-cli.mjs status` (and `debt` if asked) directly |
-| `/go remember <note>` | Persist Workspace Memory | Run `go-cli.mjs memory add --text "<note>" --section "<section>"` |
+| `/go`（智能入口） | 自动选择 | [references/01-probe.md](./references/01-probe.md) |
+| `/go-new`、`/go:new` | 1–3，功能探索与设计审批 | [references/02-discover.md](./references/02-discover.md) → [references/03-design.md](./references/03-design.md) |
+| `/go-debug`、`/go:debug` | 1–3，系统化诊断与修复审批 | [references/02-discover.md](./references/02-discover.md) → [references/03-design.md](./references/03-design.md) |
+| `/go-plan`、`/go:plan` | 4，任务 DAG、文件归属与隔离 | [references/04-plan.md](./references/04-plan.md) |
+| `/go-run`、`/go:run` | 5–6，执行、恢复与边界验证 | [references/05-execute.md](./references/05-execute.md) → [references/06-verify.md](./references/06-verify.md) |
+| `/go-review`、`/go:review` | 7，双重代码审查与修复 | [references/07-review.md](./references/07-review.md) |
+| `/go-archive`、`/go:archive` | 8，交付、强制归档与记忆 | [references/08-archive.md](./references/08-archive.md) |
+| `/go-handoff`、`/go handoff` | 脱敏的中途交接 | [references/05-execute.md](./references/05-execute.md) 第 5 节 |
+| `/go-status`、`/go:status` | 即时查看状态和技术债 | 直接运行 `go-cli.mjs status`，用户要求时也运行 `debt` |
+| `/go remember <note>` | 持久化工作区记忆 | 运行 `go-cli.mjs memory add --text "<note>" --section "<section>"` |
 
-## 3. Non-Negotiable Guardrails
+## 3. 必须遵守的约束
 
-1. **Ponytail Minimalism**: Smallest complete diff; reuse existing codebase modules first; zero speculative abstractions or unasked features. Tag deferred limits with `shortcut: <limit>, <when to upgrade>`.
-2. **Tiered CodeGraph + Graceful Fallback**: If `codegraph.available: true`, use `codegraph` (`init` once, `sync` only after code changes) for cross-file symbols, `callers`/`callees`, and `impact`. Skip for known paths, configs, docs, or literal strings. Silently fall back to native search if absent.
-3. **Batched Calls (`agy-fast` Principle)**: Issue independent read-only inspections in parallel within one turn. Keep replies scannable in one read.
-4. **Hard Design Gate**: Zero source code edits until the user approves `.go/active/<topic>/design.md` (with clickable file link shown).
-5. **Implementation-First Boundary Testing**: Implement against `design.md` first, then add focused tests against public seams/contracts—**never write tests before implementation, never write speculative tests, and never write tautological/mirror tests**.
-6. **Evidence Before Claims**: Never claim tests, builds, or checks pass without running them and recording real output in Stage 6.
-7. **Conditional Backend DDD**: Load [references/ddd.md](./references/ddd.md) **only** for backend service/domain work (`Api -> Application -> Domain`). Never load or apply it to frontend/UI, scripts, or config tasks.
-8. **No Forgotten Review or Archive**: Review (`Stage 7`) can only be skipped on explicit user confirmation (`--review skipped_by_user`). **Archiving (`Stage 8`) is mandatory and cannot be skipped.**
-9. **Sanitization Redline**: Never write secrets, tokens, passwords, API keys, connection strings, or sensitive customer data into any `.go/` file (`go-cli.mjs` also blocks common secret patterns deterministically).
+1. **Ponytail 极简原则**。交付最小且完整的差异，优先复用现有模块，禁止推测性抽象和未经要求的功能。用 `shortcut: <limit>, <when to upgrade>` 标记有意延后的限制。
+2. **分级使用 CodeGraph 并自动回退**。如果 `codegraph.available: true`，使用 `codegraph` 查找跨文件符号、`callers`、`callees` 和 `impact`。只需初始化一次（`init`），仅在改动代码后同步（`sync`）。已知路径、配置、文档和字面量搜索跳过 CodeGraph。未安装时自动回退到原生搜索。
+3. **批量调用（`agy-fast` 原则）**。在同一轮并行提交相互独立的只读检查。回复应便于快速浏览。
+4. **强制设计审批**。给出 `.go/active/<topic>/design.md` 的可点击链接，得到用户批准后方可编辑源代码。
+5. **实现之后做边界测试**。先按 `design.md` 实现，再根据公开接口与契约添加聚焦测试。**禁止实现前写测试、推测性测试和恒真或照抄实现式测试**。
+6. **验证结论须有证据**。必须在阶段 6 运行测试、构建或检查并记录实际输出，才能报告通过。
+7. **按需应用后端 DDD**。仅在后端服务或领域（`Api -> Application -> Domain`）工作时加载 [references/ddd.md](./references/ddd.md)。前端、UI、脚本和配置任务跳过。
+8. **完成审查和归档**。只有用户明确确认时才可跳过阶段 7 的审查（`--review skipped_by_user`）。**阶段 8 归档是必需步骤。**
+9. **脱敏红线**。禁止把密钥、令牌、密码、API 密钥、连接字符串和敏感客户信息写入任何 `.go/` 文件。`go-cli.mjs` 会根据固定模式拦截常见密钥。
