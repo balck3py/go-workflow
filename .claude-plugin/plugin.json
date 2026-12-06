@@ -1,6 +1,6 @@
 {
   "name": "go",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Lean, token-efficient, cross-agent development workflow: brainstorm, design gate, execute, review, mandatory archive with lineage, and workspace memory.",
   "license": "MIT",
   "keywords": [

@@ -21,6 +21,7 @@ If `plan.md` does not exist yet (for `M`/`L` tasks), write `.go/active/<topic>/p
 - **Current Phase**: planned
 - **Next Task**: T1
 - **Files Modified**: none yet
+- **Dead Ends**: none yet (record abandoned approaches/gotchas so the next model/session won't repeat them)
 - **Rulings & Notes**: none yet
 
 ## Tasks
@@ -50,11 +51,13 @@ Choose the lowest-overhead execution strategy that preserves quality:
 
 ## 4. Coding Discipline During Execution
 
-- **Ponytail Rules**:
+- **Ponytail & Implementation-First Test Discipline**:
   - Shortest complete working diff; reuse existing codebase helpers/patterns first.
   - Touch every caller, test, fixture, and config affected by the change.
   - Never cut boundary validation, error handling preventing data loss, security checks, or requested behavior.
-  - Non-trivial logic must include a focused test or self-check.
+  - **Implement first, test after — never write tests before implementation and never write speculative/hypothetical tests.** Implement the behavior according to the approved `design.md` first, then add focused tests for non-trivial logic.
+  - **Anchor tests to public boundaries / behavioral seams**: verify observable contracts with concrete inputs/outputs or invariants. Never mirror implementation formulas to compute expected values, and avoid mocking private internal details.
+  - **Conditional Backend DDD**: When implementing backend domain/application layers, follow [ddd.md](./ddd.md) (keep invariants inside Domain, preserve `Api -> Application -> Domain` boundaries). Do not apply to frontend/UI or scripts.
   - Mark intentional deferred limits as `shortcut: <limit>, <when to upgrade>`.
 - **CodeGraph Usage**:
   - When modifying shared symbols or fixing bugs in existing repos with CodeGraph available, run `codegraph callers` / `impact` (and `codegraph sync` once after edits if needed) before changing shared interfaces.
@@ -66,13 +69,20 @@ Choose the lowest-overhead execution strategy that preserves quality:
 
 Immediately after each subtask completes and passes its verification check:
 1. Mark `- [x]` in `plan.md` (or `design.md` for `S` tasks).
-2. Update `## Resume Snapshot` (next task, modified files list, any rulings/gotchas).
+2. Update `## Resume Snapshot` (next task, modified files list, `Dead Ends`, rulings/gotchas — **redacting any secrets/tokens/credentials**).
 3. Update `state.json`:
    ```bash
    node "<SKILL_DIR>/scripts/go-cli.mjs" update "<topic>" --phase executing --done <D> --total <N>
    ```
 
-## 6. Post-Execution Hand-Off (Anti-Forgetfulness)
+## 6. Mid-Task Handoff (`/go handoff`)
+
+When the user invokes `/go handoff` (or wants to pause / switch sessions, models, or agents mid-task):
+1. Compress current in-progress state into `## Resume Snapshot` inside `plan.md` (or `design.md` if still in brainstorming/S-size): exact current subtask & progress, verified facts, **Dead Ends** (paths ruled out), modified files, and the exact next command/action.
+2. **Sanitize strictly** — verify zero secrets, tokens, passwords, or connection strings are written.
+3. Sync `state.json` via `go-cli.mjs update` (keeping current `phase` and task counts) and output a 3-line handoff confirmation with the clickable artifact path.
+
+## 7. Post-Execution Hand-Off (Anti-Forgetfulness)
 
 When all tasks are `[x]` and final verification passes:
 1. Update state to `pending_review`:

@@ -12,6 +12,7 @@ From `go-cli.mjs probe`:
    - **Empty folder (`isEmpty: true`, greenfield)**: Use web search (if available) + engineering judgment to survey proven stacks/patterns and propose concrete directions.
    - **Multi-project parent folder (`isMultiProject: true`)**: Identify which child project(s) are in scope (using `.go/MEMORY.md` aliases if present; ask once if ambiguous). Record `--project <relpath>` when initializing.
    - **Existing project**: Inspect existing architecture first in one batched turn (CodeGraph `explore`/`query`/`impact` if available, plus key manifests/source files). **Strictly stay aligned with existing project architecture and conventions**; call out existing modules you will reuse. Never invent a parallel framework or ungrounded abstraction.
+   - **Backend DDD check (conditional)**: If—and **only** if—the change designs or modifies backend business/domain layers (`Api -> Application -> Domain`), read [ddd.md](./ddd.md) before proposing options. Skip completely for frontend/UI, scripts, or pure config work.
 
 ## 2. Size the Work (Anti-Over-Engineering)
 
@@ -23,7 +24,8 @@ Pick the smallest size that fits:
 ## 3. Focused Brainstorming & Ranked Options
 
 - Never ask what the codebase, `MEMORY.md`, or `DECISIONS.md` already answers.
-- Ask at most **1–2 high-leverage questions per turn**, capped at **3 turns total**. Record reasonable assumptions for minor details inside `design.md`.
+- Walk unresolved forks **decision-tree style (upstream root decisions first, downstream details later)**, asking at most **1–2 high-leverage questions per turn** and capping at **3 turns total**.
+- **Attach a concrete recommended default answer to every question** (so the user can reply "all defaults" or override a single item). Record reasonable assumptions for minor details inside `design.md`.
 - Present **2 to 4 concrete approaches**, **ranked from most recommended to least recommended**, with:
   1. **Core idea & existing modules reused**
   2. **Pros / trade-offs**
@@ -64,6 +66,7 @@ Selected option and why it beats alternatives.
 
 ## Key Decisions & Assumptions
 - Bullet list of decisions locked during discussion.
+- Tag hard-to-reverse decisions (schema, public API contracts, auth/storage architecture) with `[Irreversible]` and a one-line rationale.
 
 ## Verification Strategy
 - Exact command(s) or test(s) proving the change works.

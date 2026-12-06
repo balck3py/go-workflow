@@ -23,7 +23,8 @@ Check **both** dimensions and read connected callers, not just raw diff hunks:
 - **Correctness**: edge cases, null/empty/error paths, concurrency/state bugs.
 - **Security & Data Safety**: input validation at trust boundaries, no leaked secrets or destructive behavior.
 - **Minimalism**: flag unnecessary abstractions, wrappers, dead code, or duplicated logic that already exists in the codebase.
-- **Verification**: confirm real test/build/check output exists for non-trivial changes (never claim passing without evidence).
+- **Verification & Test Quality**: confirm real test/build/check output exists for non-trivial changes (never claim passing without evidence). Reject speculative tests, tautological/mirror tests that derive expected values with the same implementation logic, and fragile tests that over-mock private internals instead of public boundaries.
+- **Conditional Backend DDD**: if the change touches backend Domain/Application/API layers, verify layer boundaries (`Api -> Application -> Domain`) and domain invariants per [ddd.md](./ddd.md). Skip for frontend/UI or scripts.
 
 ## 3. Review Outcomes
 

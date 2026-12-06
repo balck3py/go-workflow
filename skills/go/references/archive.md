@@ -25,7 +25,7 @@ Create `.go/active/<topic>/SUMMARY.md` with these exact sections (concise, factu
 Why this change was needed and what state the system was in beforehand (including prior iteration context if evolving A → A1).
 
 ## Approach
-The chosen design and key trade-offs/decisions (and what existing modules were reused).
+The chosen design, key trade-offs/decisions (preserve any `[Irreversible]` tags and rationales), and existing modules reused.
 
 ## Conclusion
 What actually changed in code/config, verified outcomes, key modified files, and any `shortcut:` deferred limits or follow-up caveats.
@@ -46,14 +46,14 @@ The CLI automatically:
 
 ## 4. Workspace Memory Check (`.go/MEMORY.md`)
 
-Distinct from task-level `DECISIONS.md`, check whether this task uncovered any **durable folder-level knowledge** worth keeping permanently in `.go/MEMORY.md`:
-- New project aliases (especially in multi-project parent folders)
+Distinct from task-level `DECISIONS.md`, check whether this task uncovered any **durable folder-level knowledge** worth keeping permanently in `.go/MEMORY.md` (strictly redacted—never store secrets/tokens/credentials):
+- New project aliases or agreed domain terms (especially in multi-project parent folders or backend DDD codebases)
 - New build/test/deploy rules or environment gotchas
 - Team/user conventions discovered during implementation or review
 
 If yes, propose 1–3 concise bullet items and—once confirmed (or if the user asked to remember them)—save via:
 ```bash
-node "<SKILL_DIR>/scripts/go-cli.mjs" memory add --section "<Project Aliases|Workspace Rules|Environment & Gotchas>" --text "<concise rule>"
+node "<SKILL_DIR>/scripts/go-cli.mjs" memory add --section "<Project Aliases & Terms|Workspace Rules|Environment & Gotchas>" --text "<concise rule>"
 ```
 
 Finish by confirming the archive path and updated `.go/DECISIONS.md` link.

@@ -27,11 +27,11 @@ Modern agent workflows often fail at one of two extremes: either **zero structur
 
 | Pillar | What `go` Enforces | What `go` Eliminates |
 | :--- | :--- | :--- |
-| **Focused Discovery** | Environment-aware probing (empty repo vs. existing codebase vs. multi-project workspace), capped at 3 clarifying turns and 2–4 ranked options. | Open-ended brainstorming loops and ungrounded rewrites that ignore existing architecture. |
-| **Hard Design Gate** | Concise `design.md` inside an English kebab-case topic folder (10 words max), requiring explicit user sign-off before any code is modified. | Silent scope creep and premature implementation. |
-| **Minimalist Delivery** | Smallest complete diff, strict reuse of existing modules, adaptive `S / M / L` sizing, and mandatory verification for non-trivial logic. | Speculative abstractions, unnecessary dependencies, and boilerplate. |
+| **Focused Discovery** | Environment-aware probing (empty repo vs. existing codebase vs. multi-project workspace), decision-tree questioning (upstream first, recommended default per question, ≤3 turns), and 2–4 ranked options. | Open-ended brainstorming loops and ungrounded rewrites that ignore existing architecture. |
+| **Hard Design Gate** | Concise `design.md` inside an English kebab-case topic folder (10 words max), tagging `[Irreversible]` decisions, requiring explicit user sign-off before any code is modified. | Silent scope creep and premature implementation. |
+| **Minimalist Delivery** | Smallest complete diff, strict reuse of existing modules, adaptive `S / M / L` sizing, implementation-first boundary tests (no speculative/mirror tests), and conditional backend DDD (`references/ddd.md` loaded only for backend domain layers). | Speculative abstractions, test-first boilerplate, unnecessary dependencies, and applying backend DDD rules to frontend/script tasks. |
 | **Low-Token Execution** | Single-call workspace probe (`go-cli.mjs`), progressive disclosure of phase references, batched parallel reads, and tiered CodeGraph queries. | Preloading hundreds of lines of unused instructions and sequential tool polling. |
-| **Zero-Loss Continuity** | Machine-readable `state.json`, compact `Resume Snapshot`, mandatory archiving with evolution lineage (`A -> A1 -> A2`), and folder-level `MEMORY.md`. | Lost progress when switching sessions, models, or agents, and regressions to superseded designs. |
+| **Zero-Loss Continuity** | Machine-readable `state.json`, sanitized `Resume Snapshot` with `Dead Ends`, mid-task `/go handoff`, mandatory archiving with evolution lineage (`A -> A1 -> A2`), and folder-level `MEMORY.md`. | Lost progress when switching sessions, models, or agents, repeating dead ends, and regressions to superseded designs. |
 
 ---
 
@@ -121,8 +121,9 @@ This repository ships both `plugin.json` (Antigravity) and `.claude-plugin/plugi
 | `/go-run` | `/go:run` | Creates `plan.md` (for `M`/`L` tasks), executes or resumes tasks across sessions/models/agents, and checkpoints every subtask. |
 | `/go-review` | `/go:review` | Performs dual review (specification alignment + code quality, edge cases, security, minimalism). |
 | `/go-archive` | `/go:archive` | Runs mandatory archiving: writes `SUMMARY.md`, updates `.go/DECISIONS.md`, moves artifacts to `.go/archive/`, and checks `.go/MEMORY.md`. |
+| `/go handoff` | `/go handoff` | Flushes sanitized in-progress state, `Dead Ends`, and exact next step to `Resume Snapshot` for mid-task session/model/agent handoff. |
 | `/go-status` | `/go:status` | Prints a compact status table for all active and unarchived tasks across root and child projects. |
-| `/go remember <rule>` | `/go remember <rule>` | Persists a durable project alias, workspace rule, or environment gotcha to `.go/MEMORY.md`. |
+| `/go remember <rule>` | `/go remember <rule>` | Persists a durable project alias, domain term, workspace rule, or environment gotcha to `.go/MEMORY.md`. |
 
 ### End-to-End Walkthrough
 
@@ -159,8 +160,8 @@ All runtime state is isolated inside `.go/`, supporting both single repositories
 
 ### `MEMORY.md` vs. `DECISIONS.md`
 
-- **`.go/MEMORY.md`** holds **stable workspace facts**: multi-project directory aliases (e.g., `api -> ./backend-service`), build/test commands, team conventions, and recurring environment gotchas. Resolved hierarchically across parent, root, and child folders.
-- **`.go/DECISIONS.md`** holds **chronological change history**: newest archived changes appear first with explicit `Supersedes` references, ensuring future iterations build on the latest revision (`A1`) rather than reverting to an earlier design (`A`).
+- **`.go/MEMORY.md`** holds **stable workspace facts**: multi-project directory aliases (e.g., `api -> ./backend-service`), agreed domain terms (`## Project Aliases & Terms`), build/test commands, team conventions, and recurring environment gotchas. Resolved hierarchically across parent, root, and child folders.
+- **`.go/DECISIONS.md`** holds **chronological change history**: newest archived changes appear first with explicit `Supersedes` references and preserved `[Irreversible]` markers, ensuring future iterations build on the latest revision (`A1`) rather than reverting to an earlier design (`A`).
 
 > **Version Control Choice**: Commit `.go/` to share architectural memory across a team, or ignore `.go/` locally via `.gitignore` / `.git/info/exclude`.
 
@@ -171,6 +172,9 @@ All runtime state is isolated inside `.go/`, supporting both single repositories
 - **No silent skipping of review**: Tasks stop at `pending_review` after execution; `go-cli.mjs archive` blocks archiving unless `reviewStatus` is `passed` or explicitly marked `skipped_by_user`.
 - **Mandatory archiving**: Archiving cannot be bypassed, including for bug fixes. Every new workflow preflight warns if previous tasks remain unarchived.
 - **Context-free archiving**: Archiving relies solely on disk artifacts (`state.json`, `design.md`, `plan.md`, `git diff`) so a brand-new session or agent can always close out unfinished housekeeping.
+- **Implementation-first boundary tests**: Code is implemented from `design.md` first; tests are added afterward against public seams/contracts—never test-first, never speculative, and never mirroring implementation formulas or over-mocking private internals.
+- **Conditional backend DDD**: `skills/go/references/ddd.md` (`Api -> Application -> Domain` boundaries, aggregates, ubiquitous language) loads strictly for backend domain work and is never loaded for frontend/UI, scripts, or config changes.
+- **Sanitization redline**: Secrets, tokens, passwords, connection strings, and sensitive personal/customer data are strictly redacted before writing any `.go/` file.
 - **Progressive disclosure**: Core `SKILL.md` stays minimal; phase-specific instructions under `skills/go/references/` are loaded strictly on demand.
 
 ---

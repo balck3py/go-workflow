@@ -40,8 +40,9 @@ Load **only** the reference doc for the active phase (never preload all referenc
 | `/go run`, `/go-run`, `/go:run`, plan / implement / resume | Plan & Execute | [references/execute.md](./references/execute.md) |
 | `/go review`, `/go-review`, `/go:review`, review code | Code Review | [references/review.md](./references/review.md) |
 | `/go archive`, `/go-archive`, `/go:archive`, finish & archive | Mandatory Archive | [references/archive.md](./references/archive.md) |
+| `/go handoff`, pause / switch model or agent mid-task | Mid-Task Handoff | Read [references/execute.md](./references/execute.md) §6 (flush sanitized snapshot + dead ends) |
 | `/go status`, `/go-status`, `/go:status`, check progress | Status Snapshot | Run `go-cli.mjs status` and reply directly |
-| `/go remember <note>` / save alias or workspace rule | Workspace Memory | Run `go-cli.mjs memory add --text "<note>" --section "<section>"` |
+| `/go remember <note>` / save alias, term, or workspace rule | Workspace Memory | Run `go-cli.mjs memory add --text "<note>" --section "<section>"` |
 
 If the user simply invokes `/go` with no subcommand:
 - 1 active task exists → offer to resume it at its exact current phase.
@@ -60,4 +61,6 @@ If the user simply invokes `/go` with no subcommand:
 5. **No Forgotten Review or Archive**:
    - After execution completes, transition state to `pending_review` and prompt for `/go-review`. Review can only be skipped if the user explicitly opts out (`--review skipped_by_user`).
    - **Archiving is mandatory and cannot be skipped** (including after bug fixes). Always prompt for `/go-archive` once implementation/review finishes.
-6. **Cross-Session / Cross-Agent Continuity**: Persist phase transitions to `.go/active/<topic>/state.json` via `go-cli.mjs update` and keep `## Resume Snapshot` current in `plan.md` (or `design.md` for `S`-sized tasks) so any new session, model, or agent can resume or archive without prior chat history.
+6. **Cross-Session / Cross-Agent Continuity**: Persist phase transitions to `.go/active/<topic>/state.json` via `go-cli.mjs update` and keep `## Resume Snapshot` (including `Dead Ends`) current in `plan.md` (or `design.md` for `S`-sized tasks) so any new session, model, or agent can resume or archive without prior chat history.
+7. **Sanitization Redline**: Never write secrets, tokens, API keys, passwords, connection strings, or sensitive personal/customer data into any `.go/` file (`state.json`, `design.md`, `plan.md`, `SUMMARY.md`, `DECISIONS.md`, `MEMORY.md`). Always redact before writing.
+8. **Conditional Backend DDD**: Load [references/ddd.md](./references/ddd.md) **only** for backend domain/service architecture work (`Api -> Application -> Domain`); never load or apply it to frontend/UI, scripts, or config tasks.

@@ -6,6 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-06
+
+### Added
+- **Conditional Backend DDD reference** (`skills/go/references/ddd.md`): enforces ubiquitous language, `Api -> Application -> Domain` layer boundaries, and aggregate/seam discipline strictly when working on backend domain layers (never loaded for frontend/UI, scripts, or config work).
+- **Mid-task `/go handoff` route** in `SKILL.md` and `references/execute.md` plus **`Dead Ends`** tracking inside `## Resume Snapshot` to prevent subsequent sessions or models from repeating ruled-out paths.
+- **Mandatory sanitization redline** across `SKILL.md`, `references/execute.md`, `references/archive.md`, and the default `MEMORY.md` template forbidding secrets, tokens, credentials, or sensitive data in `.go/` files.
+- **`[Irreversible]` decision tagging** in `references/brainstorm.md` and `references/archive.md` so hard-to-reverse architectural decisions remain visible in `SUMMARY.md` and `DECISIONS.md` without adding separate ADR files.
+
+### Changed
+- **Decision-tree brainstorming** (`references/brainstorm.md`): questions now prioritize upstream root forks and attach a concrete recommended default answer to every question (keeping the ≤3-round cap).
+- **Implementation-first boundary testing** (`references/execute.md`, `references/review.md`): explicitly forbids writing tests before implementation and speculative tests; requires implementing against `design.md` first, then adding focused tests anchored to public seams while rejecting mirror/tautological tests and fragile internal mocks.
+- **Unified aliases & domain terms** (`skills/go/scripts/go-cli.mjs`, `references/archive.md`): expanded `## Project Aliases` in `MEMORY.md` to `## Project Aliases & Terms` rather than introducing a separate glossary file.
+- Updated `README.md` and `.claude-plugin/plugin.json` (`1.1.0`) to reflect all additions and guardrails.
+
 ## [1.0.2] - 2026-12-05
 
 ### Changed
