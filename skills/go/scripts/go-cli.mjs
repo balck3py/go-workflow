@@ -3,17 +3,22 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
+const TRACKS = new Set(["feature", "bugfix", "quick"]);
 const PHASES = new Set([
-  "brainstorming",
+  "intake",
+  "discovering",
   "awaiting_approval",
-  "planned",
+  "planning",
   "executing",
+  "verifying",
   "pending_review",
   "pending_archive",
   "archived",
 ]);
 const SIZES = new Set(["S", "M", "L"]);
+const VERIFIES = new Set(["pending", "passed"]);
 const REVIEWS = new Set(["pending", "passed", "skipped_by_user"]);
+
 const IGNORE_DIRS = new Set([
   ".git",
   ".go",
@@ -28,7 +33,9 @@ const IGNORE_DIRS = new Set([
   "__pycache__",
   ".next",
   "target",
+  "coverage",
 ]);
+
 const PROJECT_MARKERS = new Set([
   ".git",
   ".go",
@@ -42,6 +49,15 @@ const PROJECT_MARKERS = new Set([
   "Makefile",
   "CMakeLists.txt",
 ]);
+
+const SECRET_PATTERNS = [
+  { name: "GitHub token", re: /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b/ },
+  { name: "AWS access key", re: /\bAKIA[0-9A-Z]{16}\b/ },
+  { name: "Private key block", re: /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/ },
+  { name: "API key (sk-)", re: /\bsk-[A-Za-z0-9_-]{20,}\b/ },
+  { name: "Bearer token", re: /\bBearer\s+[A-Za-z0-9._-]{24,}\b/i },
+  { name: "Connection string credential", re: /(?:postgres|mysql|mongodb|redis|amqp)s?:\/\/[^:\s]+:[^@\s]{6,}@/i },
+];
 
 const DEFAULT_MEMORY_TEMPLATE = `# Workspace Memory
 
@@ -92,6 +108,18 @@ function parseArgs(argv) {
 function fail(message, code = 1) {
   process.stderr.write(`Error: ${message}\n`);
   process.exit(code);
+}
+
+function assertSanitized(text, label) {
+  if (!text) return;
+  for (const { name, re } of SECRET_PATTERNS) {
+    if (re.test(text)) {
+      fail(
+        `Potential secret detected (${name}) in ${label}. Redact all credentials/tokens before writing to .go/ files.`,
+        4
+      );
+    }
+  }
 }
 
 function readJsonSafe(filePath) {
@@ -186,17 +214,23 @@ function detectCodegraph(root) {
 
 function attentionFor(state) {
   switch (state.phase) {
+    case "intake":
+    case "discovering":
+      return state.track === "bugfix"
+        ? "Diagnosis in progress: continue with /go-debug"
+        : "Discovery in progress: continue with /go-new";
+    case "awaiting_approval":
+      return "Design gate: waiting for user approval of design.md";
+    case "planning":
+      return "Task DAG pending: create/finish plan.md with /go-plan";
+    case "executing":
+      return "Execution in progress: resume with /go-run";
+    case "verifying":
+      return "Verification pending: run boundary tests & checks with /go-run";
     case "pending_review":
       return "Review pending: run /go-review (or confirm explicit skip)";
     case "pending_archive":
       return "Archive pending (mandatory): run /go-archive";
-    case "awaiting_approval":
-      return "Design ready: waiting for user approval";
-    case "executing":
-    case "planned":
-      return "In progress: ready to resume with /go-run";
-    case "brainstorming":
-      return "Brainstorming incomplete: continue with /go-new";
     default:
       return "";
   }
@@ -215,13 +249,16 @@ function scanActiveTasksInGoDir(goDir, scopeLabel) {
       tasks.push({
         scope: scopeLabel,
         topic: entry.name,
+        track: "unknown",
         phase: "unknown",
         size: "?",
+        verifyStatus: "unknown",
         reviewStatus: "unknown",
         project: null,
         supersedes: null,
         done: 0,
         total: 0,
+        deadEndsCount: 0,
         updatedAt: null,
         attention: "Missing or invalid state.json",
         dir: taskDir,
@@ -231,13 +268,17 @@ function scanActiveTasksInGoDir(goDir, scopeLabel) {
     tasks.push({
       scope: scopeLabel,
       topic: state.topic || entry.name,
+      track: state.track || "feature",
       phase: state.phase || "unknown",
       size: state.size || "M",
+      verifyStatus: state.verifyStatus || "pending",
       reviewStatus: state.reviewStatus || "pending",
       project: state.project || null,
       supersedes: state.supersedes || null,
       done: state.tasks?.done ?? 0,
       total: state.tasks?.total ?? 0,
+      deadEndsCount: Array.isArray(state.deadEnds) ? state.deadEnds.length : 0,
+      nextStep: state.handoff?.nextStep || null,
       updatedAt: state.updatedAt || null,
       attention: attentionFor(state),
       dir: taskDir,
@@ -282,7 +323,6 @@ function inspectMemoryFiles(root, childProjects) {
     found.push({ scope: scopeLabel, path: norm, lines });
   };
 
-  // Up to 2 ancestor levels for parent multi-project memory
   let cur = path.dirname(root);
   for (let depth = 1; depth <= 2; depth++) {
     if (!cur || cur === path.dirname(cur)) break;
@@ -347,12 +387,12 @@ function formatStatusTable(data) {
   if (data.activeTasks.length === 0) {
     lines.push("Active tasks: none (all clear).");
   } else {
-    lines.push("| Scope | Topic | Size | Phase | Review | Tasks | Next Action |");
-    lines.push("| :--- | :--- | :---: | :--- | :--- | :---: | :--- |");
+    lines.push("| Scope | Topic | Track | Size | Phase | Verify | Review | Tasks | Next Action |");
+    lines.push("| :--- | :--- | :---: | :---: | :--- | :---: | :---: | :---: | :--- |");
     for (const t of data.activeTasks) {
       const progress = t.total > 0 ? `${t.done}/${t.total}` : "-";
       lines.push(
-        `| ${t.scope} | ${t.topic} | ${t.size} | ${t.phase} | ${t.reviewStatus} | ${progress} | ${t.attention} |`
+        `| ${t.scope} | ${t.topic} | ${t.track} | ${t.size} | ${t.phase} | ${t.verifyStatus} | ${t.reviewStatus} | ${progress} | ${t.attention} |`
       );
     }
   }
@@ -380,9 +420,7 @@ function validateTopic(topic) {
   }
   const words = topic.split("-");
   if (words.length > 10) {
-    fail(
-      `Topic "${topic}" has ${words.length} words; maximum is 10 words.`
-    );
+    fail(`Topic "${topic}" has ${words.length} words; maximum is 10 words.`);
   }
 }
 
@@ -402,7 +440,12 @@ function ensureGoScaffold(goDir) {
 function cmdInit(positional, flags) {
   const topic = positional[0];
   validateTopic(topic);
-  const size = (flags.size || "M").toUpperCase();
+  const track = String(flags.track || "feature").toLowerCase();
+  if (!TRACKS.has(track)) {
+    fail(`Invalid --track "${track}". Use feature, bugfix, or quick.`);
+  }
+  const defaultSize = track === "quick" ? "S" : "M";
+  const size = String(flags.size || defaultSize).toUpperCase();
   if (!SIZES.has(size)) fail(`Invalid --size "${size}". Use S, M, or L.`);
 
   const root = path.resolve(flags.root || process.cwd());
@@ -417,14 +460,18 @@ function cmdInit(positional, flags) {
 
   const now = new Date().toISOString();
   const state = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     topic,
+    track,
     size,
-    phase: "brainstorming",
+    phase: track === "quick" ? "awaiting_approval" : "discovering",
+    verifyStatus: "pending",
     reviewStatus: "pending",
     project: flags.project || null,
     supersedes: flags.supersedes || null,
     tasks: { done: 0, total: 0 },
+    deadEnds: [],
+    handoff: null,
     lastAgent: flags.agent || null,
     createdAt: now,
     updatedAt: now,
@@ -447,10 +494,21 @@ function cmdUpdate(positional, flags) {
     }
     state.phase = flags.phase;
   }
+  if (flags.track) {
+    const tr = String(flags.track).toLowerCase();
+    if (!TRACKS.has(tr)) fail(`Invalid --track "${tr}". Use feature, bugfix, or quick.`);
+    state.track = tr;
+  }
   if (flags.size) {
     const s = String(flags.size).toUpperCase();
     if (!SIZES.has(s)) fail(`Invalid --size "${s}". Use S, M, or L.`);
     state.size = s;
+  }
+  if (flags.verify) {
+    if (!VERIFIES.has(flags.verify)) {
+      fail(`Invalid --verify "${flags.verify}". Allowed: ${[...VERIFIES].join(", ")}`);
+    }
+    state.verifyStatus = flags.verify;
   }
   if (flags.review) {
     if (!REVIEWS.has(flags.review)) {
@@ -464,6 +522,38 @@ function cmdUpdate(positional, flags) {
   if (flags.supersedes !== undefined) state.supersedes = flags.supersedes;
   if (flags.agent !== undefined) state.lastAgent = flags.agent;
   state.updatedAt = new Date().toISOString();
+
+  writeJsonAtomic(statePath, state);
+  process.stdout.write(`${JSON.stringify(state, null, 2)}\n`);
+}
+
+function cmdHandoff(positional, flags) {
+  const topic = positional[0];
+  if (!topic) fail("Topic name is required.");
+  const root = path.resolve(flags.root || process.cwd());
+  const statePath = path.join(root, ".go", "active", topic, "state.json");
+  const state = readJsonSafe(statePath);
+  if (!state) fail(`Active task "${topic}" not found at ${statePath}.`);
+
+  if (flags.next) assertSanitized(String(flags.next), "--next");
+  if (flags["dead-end"]) assertSanitized(String(flags["dead-end"]), "--dead-end");
+
+  if (!Array.isArray(state.deadEnds)) state.deadEnds = [];
+  if (flags["dead-end"]) {
+    const item = String(flags["dead-end"]).trim();
+    if (item && !state.deadEnds.includes(item)) {
+      state.deadEnds.push(item);
+    }
+  }
+
+  const now = new Date().toISOString();
+  state.handoff = {
+    at: now,
+    agent: flags.agent || state.lastAgent || null,
+    nextStep: flags.next ? String(flags.next).trim() : state.handoff?.nextStep || null,
+  };
+  if (flags.agent) state.lastAgent = flags.agent;
+  state.updatedAt = now;
 
   writeJsonAtomic(statePath, state);
   process.stdout.write(`${JSON.stringify(state, null, 2)}\n`);
@@ -507,6 +597,13 @@ function cmdArchive(positional, flags) {
   const state = readJsonSafe(statePath);
   if (!state) fail(`Active task "${topic}" not found at ${statePath}.`);
 
+  if (state.verifyStatus === "pending" && !flags.force) {
+    fail(
+      `Verification is still pending for "${topic}". Complete Stage 6 (/go-run verify) and mark --verify passed first.`,
+      2
+    );
+  }
+
   if (state.reviewStatus === "pending" && !flags.force) {
     fail(
       `Code review is still pending for "${topic}". Run /go-review first, or explicitly mark --review skipped_by_user after user confirmation.`,
@@ -523,6 +620,8 @@ function cmdArchive(positional, flags) {
   }
 
   const summaryMd = fs.readFileSync(summaryPath, "utf8");
+  assertSanitized(summaryMd, "SUMMARY.md");
+
   const background = extractSection(summaryMd, ["background", "背景"]);
   const approach = extractSection(summaryMd, ["approach", "design", "方案"]);
   const conclusion = extractSection(summaryMd, ["conclusion", "changes", "result", "结论", "修改"]);
@@ -555,14 +654,17 @@ function cmdArchive(positional, flags) {
 
   fs.renameSync(activeDir, destDir);
 
-  // Prepend structured entry to .go/DECISIONS.md (newest on top)
   ensureGoScaffold(goDir);
   const decisionsPath = path.join(goDir, "DECISIONS.md");
   const existing = fs.readFileSync(decisionsPath, "utf8");
+  const hasIrreversible = /\[Irreversible\]/i.test(summaryMd);
   const metaBits = [
+    `Track: \`${state.track || "feature"}\``,
+    `Verify: \`${state.verifyStatus || "passed"}\``,
     `Review: \`${state.reviewStatus}\``,
     state.project ? `Project: \`${state.project}\`` : null,
     supersedes ? `Supersedes: \`${supersedes}\`` : null,
+    hasIrreversible ? "`[Irreversible]`" : null,
     `Archive: \`${relArchivePath}\``,
   ].filter(Boolean);
 
@@ -606,13 +708,14 @@ function cmdMemory(positional, flags) {
 
   if (action === "add") {
     const text = flags.text;
-    if (!text) fail("Provide --text \"<memory item>\" to add.");
+    if (!text) fail('Provide --text "<memory item>" to add.');
+    assertSanitized(String(text), "MEMORY.md entry");
     const section = flags.section || "Workspace Rules";
     const goDir = path.join(root, ".go");
     ensureGoScaffold(goDir);
     const memPath = path.join(goDir, "MEMORY.md");
     let content = fs.readFileSync(memPath, "utf8");
-    const bullet = `- ${text.trim()}`;
+    const bullet = `- ${String(text).trim()}`;
     if (content.includes(bullet)) {
       process.stdout.write(`Already present in ${memPath}\n`);
       return;
@@ -638,21 +741,91 @@ function cmdMemory(positional, flags) {
   fail(`Unknown memory action "${action}". Use "show" or "add".`);
 }
 
+function scanDebt(root) {
+  const results = [];
+  const resolvedRoot = path.resolve(root);
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (IGNORE_DIRS.has(entry.name)) continue;
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (!entry.name.startsWith(".")) walk(fullPath);
+        continue;
+      }
+      if (!entry.isFile()) continue;
+      let stat;
+      try {
+        stat = fs.statSync(fullPath);
+      } catch {
+        continue;
+      }
+      if (stat.size > 512 * 1024) continue;
+      let content;
+      try {
+        content = fs.readFileSync(fullPath, "utf8");
+      } catch {
+        continue;
+      }
+      if (content.includes("\u0000")) continue;
+      const lines = content.split(/\r?\n/);
+      for (let i = 0; i < lines.length; i++) {
+        const match = lines[i].match(/(?:\/\/|#|\/\*|--)\s*shortcut:\s*(.+)$/i);
+        if (match) {
+          results.push({
+            file: path.relative(resolvedRoot, fullPath).replaceAll("\\", "/"),
+            line: i + 1,
+            note: match[1].replace(/\*\/\s*$/, "").trim(),
+          });
+        }
+      }
+    }
+  };
+  walk(resolvedRoot);
+  return results;
+}
+
+function cmdDebt(flags) {
+  const root = flags.root || process.cwd();
+  const items = scanDebt(root);
+  if (flags.json) {
+    process.stdout.write(`${JSON.stringify(items, null, 2)}\n`);
+    return;
+  }
+  if (items.length === 0) {
+    process.stdout.write("Deferred debt (shortcut: comments): none found.\n");
+    return;
+  }
+  const lines = ["| File | Line | Deferred Shortcut |", "| :--- | :---: | :--- |"];
+  for (const item of items) {
+    lines.push(`| ${item.file} | ${item.line} | ${item.note} |`);
+  }
+  process.stdout.write(`${lines.join("\n")}\n`);
+}
+
 function printHelp() {
-  process.stdout.write(`go-cli.mjs — Zero-dependency state engine for the "go" workflow skill
+  process.stdout.write(`go-cli.mjs (v2) — Zero-dependency state & safety engine for the "go" workflow
 
 Commands:
   probe [--root <dir>] [--table]         Single-call workspace, CodeGraph, memory & active task probe
-  status [--root <dir>] [--json]         Compact status table of active tasks & recent decisions
+  status [--root <dir>] [--json]         Compact status table (track, phase, verify, review, tasks)
   init <topic> [options]                 Initialize .go/active/<topic> (kebab-case, <=10 words)
-    --size S|M|L --project <rel> --supersedes <prev> --agent <name> --root <dir>
+    --track feature|bugfix|quick --size S|M|L --project <rel> --supersedes <prev> --agent <name>
   update <topic> [options]               Update state.json atomically
-    --phase <phase> --size S|M|L --review pending|passed|skipped_by_user
-    --done <n> --total <n> --supersedes <prev> --agent <name> --root <dir>
-  archive <topic> [options]              Validate SUMMARY.md, prepend DECISIONS.md, move to archive/
+    --phase <phase> --track <track> --size S|M|L --verify pending|passed
+    --review pending|passed|skipped_by_user --done <n> --total <n> --supersedes <prev>
+  handoff <topic> [options]              Record sanitized mid-task handoff & dead ends in state.json
+    --next <str> --dead-end <str> --agent <name> --root <dir>
+  archive <topic> [options]              Enforce verify, review, sanitization & SUMMARY.md; archive
     --supersedes <prev> --force --root <dir>
   memory show [--root <dir>]             Show hierarchical .go/MEMORY.md files
   memory add --text <str> [--section <name>] [--root <dir>]
+  debt [--root <dir>] [--json]           List all "shortcut:" deferred debt comments across workspace
 `);
 }
 
@@ -687,11 +860,17 @@ function main() {
     case "update":
       cmdUpdate(rest, flags);
       break;
+    case "handoff":
+      cmdHandoff(rest, flags);
+      break;
     case "archive":
       cmdArchive(rest, flags);
       break;
     case "memory":
       cmdMemory(rest, flags);
+      break;
+    case "debt":
+      cmdDebt(flags);
       break;
     default:
       fail(`Unknown command "${cmd}". Run with --help.`);

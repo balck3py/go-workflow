@@ -6,6 +6,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [2.0.0-alpha.1] - 2026-12-06
+
+### Added
+- **3 Adaptive Tracks x 8 Orthogonal Stages architecture** (`v2/workflow-redesign` branch):
+  - Tracks: `feature` (full 8 stages), `bugfix` (systematic root-cause diagnosis instead of feature brainstorming), and `quick` (`S`-sized fast lane).
+  - Numbered on-demand stage guides under `skills/go/references/`: `01-probe.md`, `02-discover.md`, `03-design.md`, `04-plan.md`, `05-execute.md`, `06-verify.md`, `07-review.md`, `08-archive.md`, plus conditional `ddd.md`.
+- **Three new shortcut skills**: `go-debug` (systematic bugfix diagnosis), `go-plan` (dedicated Task DAG & disjoint file ownership), and `go-handoff` (sanitized mid-task handoff), bringing the bundle to 9 skills (`go` + 8 shortcuts).
+- **Upgraded `go-cli.mjs` v2 engine**:
+  - Added `--track feature|bugfix|quick` and `verifyStatus` (`pending`/`passed`) tracking in `state.json` (`schemaVersion: 2`).
+  - Added `handoff` command to record `nextStep` and deduplicated `deadEnds` directly in `state.json`.
+  - Added `debt` command to scan `shortcut:` deferred-debt comments across the workspace.
+  - Added deterministic secret-pattern guard (`assertSanitized`) blocking tokens, private keys, API keys, and credentialed connection strings from being written to `MEMORY.md`, `SUMMARY.md`, or `state.json` handoffs (exit code `4`).
+  - Archive gate now enforces `verifyStatus !== "pending"` in addition to `reviewStatus`, `SUMMARY.md` structure, and sanitization, and tags `[Irreversible]` entries in `DECISIONS.md` metadata.
+
+### Changed
+- Reorganized all phase reference files into numbered single-responsibility stage guides (`01-probe.md` through `08-archive.md`).
+- Separated Task DAG planning (`04-plan.md`, with disjoint `Owned Files` per parallel group and optional Git worktree guidance) from execution (`05-execute.md`) and post-implementation boundary verification (`06-verify.md`).
+- Rewrote `README.md` as the single authoritative reference for the v2 architecture, updated `plugin.json` and `.claude-plugin/plugin.json` (`2.0.0-alpha.1`), and expanded `test/go-cli.test.mjs`.
+
 ## [1.1.0] - 2026-12-06
 
 ### Added

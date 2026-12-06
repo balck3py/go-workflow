@@ -1,6 +1,6 @@
 {
   "name": "go",
-  "description": "Lean, token-efficient, cross-agent development workflow combining structured brainstorming, minimal design gates, resumable execution, code review, mandatory archiving with evolution lineage, and workspace memory.",
+  "description": "Engineered, low-token, cross-agent 8-stage development workflow with 3 adaptive tracks (Feature, Bugfix, Quick): probe, discover/diagnose, design gate, task DAG planning, adaptive execution, boundary verification, dual review, sanitized handoff, mandatory lineage archiving, and hierarchical memory.",
   "homepage": "https://github.com/balck3py/go-workflow",
   "repository": "https://github.com/balck3py/go-workflow"
 }

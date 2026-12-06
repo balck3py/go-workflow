@@ -1,15 +1,16 @@
 ---
 name: go-new
 description: >
-  Shortcut for the "go" workflow Brainstorm & Design phase. Use when the user
-  invokes /go-new, /go:new, "go new", or "go propose" to probe the workspace,
-  check unarchived tasks, discuss 2-4 ranked options, and produce design.md.
+  Shortcut for "go" v2 Stages 1-3 (Feature / Greenfield Track): probe workspace,
+  check unarchived tasks, decision-tree brainstorm (2-4 ranked options), and
+  produce design.md up to the hard approval gate. Trigger on /go-new, /go:new,
+  "go new", or "go propose".
 license: MIT
 ---
 
-# `go-new` — Brainstorm & Design Shortcut
+# `go-new` — Feature Discovery & Design Gate
 
-1. Resolve the sibling `go` skill directory (`../go/` relative to this `SKILL.md`).
-2. Read `../go/SKILL.md` and `../go/references/brainstorm.md`.
-3. Run `node "../go/scripts/go-cli.mjs" probe` first to check unarchived tasks, workspace mode (empty / single / multi-project), CodeGraph availability, `.go/MEMORY.md`, and `.go/DECISIONS.md`.
-4. Follow `brainstorm.md` strictly: never edit project source code until the user approves `.go/active/<topic>/design.md`.
+1. Resolve the sibling `go` skill directory (`../go/`).
+2. Read `../go/SKILL.md`, `../go/references/01-probe.md`, `../go/references/02-discover.md` (Track F), and `../go/references/03-design.md`.
+3. Run `node "../go/scripts/go-cli.mjs" probe` first.
+4. Load `../go/references/ddd.md` ONLY for backend domain/service architecture; stop at the hard approval gate once `.go/active/<topic>/design.md` is written.

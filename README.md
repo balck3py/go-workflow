@@ -1,62 +1,124 @@
-# go
+# go (v2)
 
-**A lean, token-efficient, cross-agent engineering workflow built for real-world delivery.**
+**An engineered, low-token, cross-agent 8-stage development workflow with 3 adaptive tracks.**
 
-`go` distills the highest-leverage practices from specification-driven development, structured brainstorming, isolated subagent execution, minimalist engineering, graph-assisted code intelligence, and batched tool execution into a single coherent skill suite. It eliminates multi-stage ceremony while guaranteeing continuity across sessions, models, and coding agents.
+`go` v2 separates distinct engineering concerns—feature discovery vs. systematic debugging, architectural design vs. conflict-free task DAG planning, implementation vs. post-code boundary verification, dual code review, and mandatory lineage archiving—into **8 crisp, orthogonal stages** routed by **3 adaptive tracks** (`feature`, `bugfix`, `quick`). Small fixes stay fast; complex features stay rigorous; every task survives session resets, model upgrades, and agent switches without losing state.
 
 ---
 
 ## Table of Contents
 
-- [Purpose & Philosophy](#purpose--philosophy)
-- [Architecture & Lifecycle](#architecture--lifecycle)
+- [Why v2?](#why-v2)
+- [3 Adaptive Tracks x 8 Orthogonal Stages](#3-adaptive-tracks-x-8-orthogonal-stages)
+- [Design Principles](#design-principles)
 - [Installation](#installation)
 - [Usage](#usage)
 - [Workspace Artifacts](#workspace-artifacts)
-- [Guardrails & Continuity](#guardrails--continuity)
 - [CLI Reference](#cli-reference)
 - [Verification & Changelog](#verification--changelog)
 
 ---
 
-## Purpose & Philosophy
+## Why v2?
 
-Modern agent workflows often fail at one of two extremes: either **zero structure** (context loss, ungrounded architecture, forgotten reviews, regression to outdated assumptions) or **excessive ceremony** (10+ mandatory steps, heavy prompt payloads, redundant tool round-trips that burn tokens and wall-clock time).
+Compressed 4- or 5-step workflows tend to merge fundamentally different cognitive modes (brainstorming features vs. isolating production bugs, writing code vs. verifying public seams, planning file ownership vs. executing tasks). Conversely, 15-step frameworks burn tokens and wall-clock time on routine changes.
 
-`go` is designed as a single authoritative standard for day-to-day software engineering:
+`go` v2 resolves that tension by pairing **8 single-responsibility stages** with **3 adaptive tracks** and **progressive disclosure**:
 
-| Pillar | What `go` Enforces | What `go` Eliminates |
-| :--- | :--- | :--- |
-| **Focused Discovery** | Environment-aware probing (empty repo vs. existing codebase vs. multi-project workspace), decision-tree questioning (upstream first, recommended default per question, ≤3 turns), and 2–4 ranked options. | Open-ended brainstorming loops and ungrounded rewrites that ignore existing architecture. |
-| **Hard Design Gate** | Concise `design.md` inside an English kebab-case topic folder (10 words max), tagging `[Irreversible]` decisions, requiring explicit user sign-off before any code is modified. | Silent scope creep and premature implementation. |
-| **Minimalist Delivery** | Smallest complete diff, strict reuse of existing modules, adaptive `S / M / L` sizing, implementation-first boundary tests (no speculative/mirror tests), and conditional backend DDD (`references/ddd.md` loaded only for backend domain layers). | Speculative abstractions, test-first boilerplate, unnecessary dependencies, and applying backend DDD rules to frontend/script tasks. |
-| **Low-Token Execution** | Single-call workspace probe (`go-cli.mjs`), progressive disclosure of phase references, batched parallel reads, and tiered CodeGraph queries. | Preloading hundreds of lines of unused instructions and sequential tool polling. |
-| **Zero-Loss Continuity** | Machine-readable `state.json`, sanitized `Resume Snapshot` with `Dead Ends`, mid-task `/go handoff`, mandatory archiving with evolution lineage (`A -> A1 -> A2`), and folder-level `MEMORY.md`. | Lost progress when switching sessions, models, or agents, repeating dead ends, and regressions to superseded designs. |
+- **Bugfixes never waste turns on feature brainstorming** — they enter `Track B (bugfix)` for evidence-based root-cause diagnosis before designing a minimal fix.
+- **Parallel subagents never collide on the same files** — `Stage 4 (Plan)` assigns disjoint `Owned Files` per parallel group and an explicit Task DAG.
+- **Verification is never quietly skipped** — `Stage 6 (Verify)` enforces implementation-first boundary testing and real command output before review.
+- **Sanitization is enforced in code, not just prose** — `go-cli.mjs` deterministically blocks common secret patterns from entering `.go/` files.
+- **Deferred shortcuts remain auditable** — `go-cli.mjs debt` scans `shortcut:` comments across the workspace in one call.
 
 ---
 
-## Architecture & Lifecycle
-
-Every task flows through five disciplined stages. All workflow state lives on disk under `.go/`, making the agent completely stateless and interchangeable.
+## 3 Adaptive Tracks x 8 Orthogonal Stages
 
 ```text
-  /go (or /go-new)
-    │
-    ├─ 1. Probe & Preflight   (1 call: unarchived check, repo mode, CodeGraph, MEMORY.md, DECISIONS.md)
-    ├─ 2. Brainstorm & Design (≤3 turns, 2–4 ranked options → .go/active/<topic>/design.md)
-    │       └─ [HARD GATE] Present design.md path; wait for explicit user approval
-    ├─ 3. Plan & Execute      (plan.md + Resume Snapshot; inline batch or parallel subagents; checkpoint per task)
-    ├─ 4. Code Review         (Design alignment + quality/safety audit; skipped only on explicit user opt-out)
-    └─ 5. Mandatory Archive   (SUMMARY.md → prepend DECISIONS.md → move to .go/archive/ → update MEMORY.md)
+                        ┌──────────────────────────────────────────────┐
+                        │  Stage 1 · Probe & Intake (1 CLI call)       │
+                        │  Unarchived check · Repo mode · CodeGraph    │
+                        │  MEMORY.md · DECISIONS.md · Track routing    │
+                        └──────────────────────┬───────────────────────┘
+                                               │
+            ┌──────────────────────────────────┼──────────────────────────────────┐
+            ▼                                  ▼                                  ▼
+   Track F (feature · M/L)            Track B (bugfix · S/M)             Track Q (quick · S)
+   Stage 2A · Brainstorm              Stage 2B · Systematic Diagnose     (Skips Stage 2 & 4)
+   (Decision-tree, ≤3 turns,          (Repro, CodeGraph callers,                  │
+    2–4 ranked options)                root cause, Dead Ends)                     │
+            │                                  │                                  │
+            └──────────────────────────────────┴──────────────────────────────────┘
+                                               │
+                                               ▼
+                        ┌──────────────────────────────────────────────┐
+                        │  Stage 3 · Design Gate [HARD STOP]           │
+                        │  .go/active/<topic>/design.md (≤10 words)    │
+                        │  [Irreversible] tags · User sign-off needed  │
+                        └──────────────────────┬───────────────────────┘
+                                               │
+                                               ▼ (M/L tasks; skipped on Track Q)
+                        ┌──────────────────────────────────────────────┐
+                        │  Stage 4 · Task DAG & File Ownership         │
+                        │  plan.md · Parallel groups · Resume Snapshot │
+                        │  Optional Git worktree isolation             │
+                        └──────────────────────┬───────────────────────┘
+                                               │
+                                               ▼
+                        ┌──────────────────────────────────────────────┐
+                        │  Stage 5 · Adaptive Execution                │
+                        │  Inline batch (S) or Parallel Subagents (M/L)│
+                        │  Ponytail minimalism · Checkpoint per task   │
+                        │  Mid-task /go-handoff anytime                │
+                        └──────────────────────┬───────────────────────┘
+                                               │
+                                               ▼
+                        ┌──────────────────────────────────────────────┐
+                        │  Stage 6 · Boundary Verification & Evidence  │
+                        │  Post-code seam tests (no test-first/mirror) │
+                        │  Real build/lint/test output required        │
+                        └──────────────────────┬───────────────────────┘
+                                               │
+                                               ▼
+                        ┌──────────────────────────────────────────────┐
+                        │  Stage 7 · Dual Code Review & Fix Loop       │
+                        │  Pass A: Design/Scope/DDD · Pass B: Quality  │
+                        │  Test integrity audit · Explicit skip only   │
+                        └──────────────────────┬───────────────────────┘
+                                               │
+                                               ▼
+                        ┌──────────────────────────────────────────────┐
+                        │  Stage 8 · Delivery, Archive & Memory        │
+                        │  Mandatory context-free archive · SUMMARY.md │
+                        │  Prepend DECISIONS.md · Distill MEMORY.md    │
+                        └──────────────────────────────────────────────┘
 ```
 
-### Adaptive Sizing
+### Stage Reference Map (Loaded Strictly on Demand)
 
-| Size | Typical Work | Workflow Adaptation |
-| :---: | :--- | :--- |
-| **S** | Localized bug fix or small tweak | Combines concise design, `Resume Snapshot`, and task checklist into a single `design.md`. Executes inline with batched tool calls. |
-| **M** | Feature addition or module change | 1–2 clarifying turns, 2–4 ranked options, dedicated `design.md` + `plan.md`, inline or parallel subagents depending on task independence. |
-| **L** | Greenfield project or cross-module architecture | Up to 3 clarifying turns, web research (for empty folders) or graph-assisted audit (for existing repos), parallel subagent execution, full review cycle. |
+| Stage | Guide | Responsibility | Exit Gate |
+| :---: | :--- | :--- | :--- |
+| 1 | `references/01-probe.md` | Single-call workspace probe, unarchived gate, memory/lineage load, track routing | Track & scope confirmed |
+| 2 | `references/02-discover.md` | Track F: decision-tree brainstorm (2–4 ranked options) / Track B: root-cause diagnosis | Option chosen or root cause proven |
+| 3 | `references/03-design.md` | Author concise `design.md` with reused modules, non-goals, and `[Irreversible]` tags | **Hard stop: explicit user approval** |
+| 4 | `references/04-plan.md` | Author `plan.md` Task DAG, disjoint file ownership, optional worktree, `Resume Snapshot` | Task graph persisted (`M`/`L`) |
+| 5 | `references/05-execute.md` | Inline batch or parallel subagents, Ponytail minimalism, per-task checkpoints, `/go-handoff` | All implementation tasks `[x]` |
+| 6 | `references/06-verify.md` | Post-implementation public-seam tests + real build/test command execution | `verifyStatus: passed` with evidence |
+| 7 | `references/07-review.md` | Two-pass audit (Spec/DDD + Quality/Security/Test Integrity), ≤2 fix rounds | `reviewStatus: passed` or explicit `skipped_by_user` |
+| 8 | `references/08-archive.md` | Optional Git delivery helper, sanitized `SUMMARY.md`, `DECISIONS.md` prepend, `MEMORY.md` check | Moved to `.go/archive/YYYY-MM-DD-<topic>/` |
+| *Cond.* | `references/ddd.md` | `Api -> Application -> Domain` boundaries, aggregate invariants, ubiquitous language | Loaded **only** for backend domain work |
+
+---
+
+## Design Principles
+
+1. **Progressive Disclosure**: Core `SKILL.md` stays compact; each numbered stage reference is read strictly when entering that stage.
+2. **Single-Call Probing & Batched Reads**: `go-cli.mjs probe` consolidates empty/single/multi-project detection, CodeGraph readiness, hierarchical `MEMORY.md`, `DECISIONS.md`, and active task scans into one zero-dependency call.
+3. **Ponytail Minimalism & Reuse First**: Smallest complete diff; reuse existing codebase modules before inventing abstractions; mark intentional limits with `shortcut: <limit>, <when to upgrade>` and audit them via `go-cli.mjs debt`.
+4. **Implementation-First Boundary Testing**: Implement against `design.md` first, then add focused tests against public seams/contracts—never test-first, never speculative, never tautological/mirror tests, and never over-mocking private internals.
+5. **Conditional Backend DDD**: `references/ddd.md` applies strictly to backend service/domain work and is never loaded for frontend/UI, scripts, or config changes.
+6. **Zero-Loss Continuity & Sanitization**: `state.json`, `Resume Snapshot` (with `Dead Ends`), `/go-handoff`, and deterministic secret-pattern blocking guarantee safe handoffs across sessions, models, and agents.
 
 ---
 
@@ -64,157 +126,120 @@ Every task flows through five disciplined stages. All workflow state lives on di
 
 ### Requirements
 
-- **Node.js 18+** (zero external runtime dependencies; used by `skills/go/scripts/go-cli.mjs`).
+- **Node.js 18+** (zero external runtime dependencies).
 
-### 1. Universal Installation via `skills` CLI (Recommended)
-
-Works across **Antigravity, Claude Code, Cursor, Codex CLI, Gemini CLI, Windsurf, and GitHub Copilot**:
+### Install from This Branch (`v2/workflow-redesign`)
 
 ```bash
-# Global installation (available in all workspaces)
+# Install all 9 v2 skills globally from the v2 branch
+npx skills add https://github.com/balck3py/go-workflow/tree/v2/workflow-redesign --skill '*' -g
+
+# Or clone locally and install from disk
+git clone -b v2/workflow-redesign https://github.com/balck3py/go-workflow.git
+npx skills add ./go-workflow --skill '*' -g
+```
+
+### Install from `main` (v1 Stable)
+
+```bash
 npx skills add balck3py/go-workflow --skill '*' -g
-
-# Workspace-local installation (scoped to the current repository)
-npx skills add balck3py/go-workflow --skill '*'
 ```
 
-Target a specific agent explicitly if desired:
+### Native Plugin Installation
 
-```bash
-npx skills add balck3py/go-workflow --skill '*' -g -a antigravity
-npx skills add balck3py/go-workflow --skill '*' -g -a claude-code
-npx skills add balck3py/go-workflow --skill '*' -g -a cursor
-```
+Includes both `plugin.json` (Antigravity) and `.claude-plugin/plugin.json` (Claude Code):
 
-### 2. Local Installation (Before Publishing)
+- **Antigravity**: Place or link the repo under `~/.gemini/config/plugins/go` (global) or `.agents/plugins/go` (workspace).
+- **Claude Code**: Install as a plugin to expose namespaced commands (`/go:new`, `/go:debug`, `/go:plan`, `/go:run`, `/go:review`, `/go:archive`, `/go:handoff`, `/go:status`).
 
-Install directly from a local clone:
+### Optional Accelerators
 
-```bash
-npx skills add /path/to/go --skill '*' -g
-```
-
-### 3. Native Plugin Installation
-
-This repository ships both `plugin.json` (Antigravity) and `.claude-plugin/plugin.json` (Claude Code):
-
-- **Antigravity**: Place or link this repository under `~/.gemini/config/plugins/go` (global) or `.agents/plugins/go` (workspace).
-- **Claude Code**: Install as a plugin to expose namespaced commands (`/go:new`, `/go:run`, `/go:review`, `/go:archive`, `/go:status`).
-
-### 4. Optional Accelerators
-
-`go` requires no third-party plugins, but automatically integrates with optional tooling when present:
-
-- **CodeGraph** (`codegraph` CLI): Automatically detected by `go-cli.mjs probe`. Used selectively for cross-file symbol search, caller/callee tracing, and change-impact analysis; bypassed for known paths, configs, and literal strings; silently falls back to native tools when absent.
-- **Batched MCP tools** (e.g., `agy-fast`): Complements `go`'s single-call probe and batched-read protocol.
+- **CodeGraph** (`codegraph` CLI): Auto-detected by `go-cli.mjs probe` and used selectively for symbol lookup, `callers`/`callees`, and `impact`; silently falls back to native search if absent.
+- **Batched MCP tools** (e.g., `agy-fast`): Pairs cleanly with `go`'s batched read protocol.
 
 ---
 
 ## Usage
 
-### Command Reference
+### Command Reference (1 Core Skill + 8 Shortcuts)
 
-| Command | Plugin Alias | Purpose |
-| :--- | :--- | :--- |
-| `/go` | `/go` | Smart entry point: inspects unarchived tasks, resumes active work, or starts a new workflow. |
-| `/go-new` | `/go:new` | Runs preflight probe, conducts focused brainstorming, and generates `design.md` up to the approval gate. |
-| `/go-run` | `/go:run` | Creates `plan.md` (for `M`/`L` tasks), executes or resumes tasks across sessions/models/agents, and checkpoints every subtask. |
-| `/go-review` | `/go:review` | Performs dual review (specification alignment + code quality, edge cases, security, minimalism). |
-| `/go-archive` | `/go:archive` | Runs mandatory archiving: writes `SUMMARY.md`, updates `.go/DECISIONS.md`, moves artifacts to `.go/archive/`, and checks `.go/MEMORY.md`. |
-| `/go handoff` | `/go handoff` | Flushes sanitized in-progress state, `Dead Ends`, and exact next step to `Resume Snapshot` for mid-task session/model/agent handoff. |
-| `/go-status` | `/go:status` | Prints a compact status table for all active and unarchived tasks across root and child projects. |
-| `/go remember <rule>` | `/go remember <rule>` | Persists a durable project alias, domain term, workspace rule, or environment gotcha to `.go/MEMORY.md`. |
-
-### End-to-End Walkthrough
-
-1. **Start a task**:
-   Invoke `/go-new` with a rough idea or bug description. `go` probes the workspace in one call, alerts you if older tasks remain unarchived, checks `.go/MEMORY.md` and `.go/DECISIONS.md`, explores the codebase (or researches online for an empty directory), and presents 2–4 ranked options.
-2. **Approve the design**:
-   Once you pick an option, `go` writes `.go/active/<topic>/design.md` and stops. Review the file via the provided path; request adjustments or approve it.
-3. **Execute & resume anytime**:
-   Invoke `/go-run`. Each completed subtask updates `plan.md`, `## Resume Snapshot`, and `state.json`. If you close the session, switch models, or move to another agent, running `/go-run` resumes cleanly from disk.
-4. **Review the changes**:
-   After execution finishes, `go` marks the task `pending_review` and prompts `/go-review`. Address any Critical/Important findings, or explicitly instruct the agent to skip review.
-5. **Archive (mandatory)**:
-   Invoke `/go-archive`. Even with zero conversation history, `go` reconstructs outcomes from disk artifacts and `git diff`, writes `SUMMARY.md` (**Background**, **Approach**, **Conclusion**, plus `Supersedes`), prepends the lineage entry to `.go/DECISIONS.md`, and moves the folder to `.go/archive/YYYY-MM-DD-<topic>/`.
+| Command | Plugin Alias | Stages | Purpose |
+| :--- | :--- | :---: | :--- |
+| `/go` | `/go` | Auto | Smart router: checks unarchived tasks, resumes active work, or classifies a new track. |
+| `/go-new` | `/go:new` | 1–3 | Feature / greenfield discovery, decision-tree brainstorm, and `design.md` approval gate. |
+| `/go-debug` | `/go:debug` | 1–3 | Systematic bugfix track: repro, CodeGraph root-cause isolation, `Dead Ends`, minimal fix design gate. |
+| `/go-plan` | `/go:plan` | 4 | Decompose approved `design.md` into a conflict-free Task DAG (`plan.md`) with file ownership. |
+| `/go-run` | `/go:run` | 5–6 | Execute or resume tasks across sessions/models/agents, then run boundary verification with real evidence. |
+| `/go-review` | `/go:review` | 7 | Two-pass code review (Spec/DDD + Quality/Security/Test Integrity) with ≤2-round fix loop. |
+| `/go-archive` | `/go:archive` | 8 | Optional delivery summary, mandatory context-free archiving, `DECISIONS.md` lineage, and `MEMORY.md` check. |
+| `/go-handoff` | `/go:handoff` | 5 | Flush sanitized in-progress state, `Dead Ends`, and exact next step for mid-task model/agent switching. |
+| `/go-status` | `/go:status` | — | Instant status table (track, phase, verify, review, task progress) and optional `shortcut:` debt ledger. |
+| `/go remember <rule>` | `/go remember <rule>` | — | Persist a project alias, domain term, workspace rule, or gotcha to `.go/MEMORY.md`. |
 
 ---
 
 ## Workspace Artifacts
 
-All runtime state is isolated inside `.go/`, supporting both single repositories and **multi-project parent folders**:
+All runtime state lives under `.go/` and works in both single repositories and **multi-project parent folders**:
 
 ```text
 .go/
-├── MEMORY.md                        # Durable folder-level memory (project aliases, rules, gotchas)
+├── MEMORY.md                        # Durable folder-level memory (aliases, terms, rules, gotchas)
 ├── DECISIONS.md                     # Reverse-chronological evolution ledger (A2 -> A1 -> A)
 ├── active/
 │   └── <english-kebab-topic>/       # Topic folder (1–10 words)
-│       ├── state.json               # Machine-readable phase, size, review status, progress
-│       ├── design.md                # Approved design (S tasks embed Resume Snapshot & checklist)
-│       ├── plan.md                  # Resume Snapshot + verifiable subtasks (M/L tasks)
-│       └── SUMMARY.md               # Required archive summary (Background / Approach / Conclusion)
+│       ├── state.json               # Track, phase, size, verifyStatus, reviewStatus, deadEnds, handoff
+│       ├── design.md                # Approved design (S tasks also embed Resume Snapshot & checklist)
+│       ├── plan.md                  # Resume Snapshot + Task DAG with disjoint Owned Files (M/L tasks)
+│       └── SUMMARY.md               # Sanitized archive summary (Background / Approach / Conclusion)
 └── archive/
     └── YYYY-MM-DD-<topic>/          # Immutable archived record
 ```
-
-### `MEMORY.md` vs. `DECISIONS.md`
-
-- **`.go/MEMORY.md`** holds **stable workspace facts**: multi-project directory aliases (e.g., `api -> ./backend-service`), agreed domain terms (`## Project Aliases & Terms`), build/test commands, team conventions, and recurring environment gotchas. Resolved hierarchically across parent, root, and child folders.
-- **`.go/DECISIONS.md`** holds **chronological change history**: newest archived changes appear first with explicit `Supersedes` references and preserved `[Irreversible]` markers, ensuring future iterations build on the latest revision (`A1`) rather than reverting to an earlier design (`A`).
-
-> **Version Control Choice**: Commit `.go/` to share architectural memory across a team, or ignore `.go/` locally via `.gitignore` / `.git/info/exclude`.
-
----
-
-## Guardrails & Continuity
-
-- **No silent skipping of review**: Tasks stop at `pending_review` after execution; `go-cli.mjs archive` blocks archiving unless `reviewStatus` is `passed` or explicitly marked `skipped_by_user`.
-- **Mandatory archiving**: Archiving cannot be bypassed, including for bug fixes. Every new workflow preflight warns if previous tasks remain unarchived.
-- **Context-free archiving**: Archiving relies solely on disk artifacts (`state.json`, `design.md`, `plan.md`, `git diff`) so a brand-new session or agent can always close out unfinished housekeeping.
-- **Implementation-first boundary tests**: Code is implemented from `design.md` first; tests are added afterward against public seams/contracts—never test-first, never speculative, and never mirroring implementation formulas or over-mocking private internals.
-- **Conditional backend DDD**: `skills/go/references/ddd.md` (`Api -> Application -> Domain` boundaries, aggregates, ubiquitous language) loads strictly for backend domain work and is never loaded for frontend/UI, scripts, or config changes.
-- **Sanitization redline**: Secrets, tokens, passwords, connection strings, and sensitive personal/customer data are strictly redacted before writing any `.go/` file.
-- **Progressive disclosure**: Core `SKILL.md` stays minimal; phase-specific instructions under `skills/go/references/` are loaded strictly on demand.
 
 ---
 
 ## CLI Reference
 
-The bundled engine (`skills/go/scripts/go-cli.mjs`) is invoked automatically by agents and can also be run directly:
+`skills/go/scripts/go-cli.mjs` (zero external dependencies):
 
 ```bash
-# Single-call workspace, CodeGraph, memory, decision, and active-task probe (JSON or table)
+# Single-call workspace, CodeGraph, memory, decision, and active-task probe
 node skills/go/scripts/go-cli.mjs probe [--root <dir>] [--table]
 
 # Compact Markdown status table (or --json)
 node skills/go/scripts/go-cli.mjs status [--root <dir>] [--json]
 
-# Initialize a new active topic (validates lowercase kebab-case, <= 10 words)
-node skills/go/scripts/go-cli.mjs init <topic> [--size S|M|L] [--project <rel>] [--supersedes <prev>]
+# Initialize a new active topic (validates kebab-case, <= 10 words)
+node skills/go/scripts/go-cli.mjs init <topic> [--track feature|bugfix|quick] [--size S|M|L] [--project <rel>] [--supersedes <prev>]
 
 # Update state.json atomically
-node skills/go/scripts/go-cli.mjs update <topic> [--phase <phase>] [--review pending|passed|skipped_by_user] [--done N] [--total N]
+node skills/go/scripts/go-cli.mjs update <topic> [--phase <phase>] [--verify pending|passed] [--review pending|passed|skipped_by_user] [--done N] [--total N]
 
-# Enforce review & SUMMARY.md, prepend DECISIONS.md, and move to .go/archive/
+# Record sanitized mid-task handoff & dead ends
+node skills/go/scripts/go-cli.mjs handoff <topic> --next "<exact next step>" [--dead-end "<ruled-out path>"]
+
+# Enforce verifyStatus, reviewStatus, sanitization & SUMMARY.md; prepend DECISIONS.md; archive
 node skills/go/scripts/go-cli.mjs archive <topic> [--supersedes <prev>] [--force]
 
-# Inspect or append to hierarchical .go/MEMORY.md
+# Inspect or append to hierarchical .go/MEMORY.md (secret-checked)
 node skills/go/scripts/go-cli.mjs memory show [--root <dir>]
 node skills/go/scripts/go-cli.mjs memory add --section "<section>" --text "<rule>" [--root <dir>]
+
+# Scan workspace for "shortcut:" deferred debt comments
+node skills/go/scripts/go-cli.mjs debt [--root <dir>] [--json]
 ```
 
 ---
 
 ## Verification & Changelog
 
-Run the zero-dependency test suite using Node's built-in test runner:
+Run the zero-dependency test suite:
 
 ```bash
 node --test test/go-cli.test.mjs
 ```
 
-See [CHANGELOG.md](./CHANGELOG.md) for the complete version history and change log.
+See [CHANGELOG.md](./CHANGELOG.md) for the complete version history.
 
 ## License
 

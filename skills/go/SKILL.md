@@ -1,66 +1,66 @@
 ---
 name: go
 description: >
-  Lean, token-efficient, resumable development workflow uniting structured
-  brainstorming, minimal design gates, Ponytail minimalism, CodeGraph tiered
-  search, batched execution/subagents, code review, mandatory archiving with
-  evolution lineage, and folder-level workspace memory. Use when the user
-  invokes /go (or go:new, go:run, go:review, go:archive, go:status), starts a
-  feature/bugfix/design workflow, wants to resume across sessions/models/agents,
-  or manages project workflow state and memory.
+  Engineered, low-token, resumable 8-stage AI development workflow with 3
+  adaptive tracks (Feature, Bugfix/Debug, Quick). Unites decision-tree
+  discovery, systematic debugging, hard design gates, task-DAG planning with
+  file ownership, Ponytail minimalism, tiered CodeGraph search, post-code
+  boundary verification, dual code review, sanitized mid-task handoff,
+  mandatory lineage archiving, and hierarchical workspace memory.
 license: MIT
 ---
 
-# `go` — Lean Resumable Dev Workflow
+# `go` (v2) — Engineered 8-Stage Resumable Workflow
 
-One streamlined 5-stage loop: **Brainstorm → Design (gate) → Plan & Execute → Code Review → Mandatory Archive**.
-Zero bureaucracy, low token overhead, resumable across sessions, models, and agents.
+Three adaptive tracks (**Feature**, **Bugfix**, **Quick**) across **8 orthogonal stages** so every engineering concern has one crisp home—without bureaucracy or token bloat.
 
 ## 0. First Action (Always 1 Call)
 
-Run the bundled zero-dependency probe script relative to this skill directory (resolve `<SKILL_DIR>` to the folder containing this `SKILL.md`):
+Resolve `<SKILL_DIR>` to the directory containing this `SKILL.md` and run:
 
 ```bash
 node "<SKILL_DIR>/scripts/go-cli.mjs" probe
 ```
 
-This single call returns workspace mode (empty / single-project / multi-project), CodeGraph availability, hierarchical `.go/MEMORY.md`, recent `.go/DECISIONS.md` lineage, and every unarchived task under `.go/active/`.
+This single call surfaces workspace mode (empty / single-project / multi-project), CodeGraph readiness, hierarchical `.go/MEMORY.md`, recent `.go/DECISIONS.md` lineage (`A -> A1 -> A2`), and all unarchived tasks under `.go/active/`.
 
-- **If `.go/MEMORY.md` exists** (parent, root, or target child project): read it immediately to respect project aliases, workspace rules, and gotchas.
-- **If `.go/DECISIONS.md` exists**: scan the top entries before proposing changes so iterations build on the latest version (`A1`, not outdated `A`).
-- **If unarchived tasks exist** when starting new work: display a concise status summary and prompt the user to **resume**, **archive** the old task first, or **confirm opening a new task** alongside it.
+- Load any discovered `.go/MEMORY.md` immediately (parent → root → target child).
+- Scan top `.go/DECISIONS.md` entries before proposing changes so work builds on the latest revision (`A1`), never outdated `A`.
+- If unarchived tasks exist when starting new work, show a concise status table and ask whether to **resume**, **archive** the old task first, or **start alongside it**.
 
-## 1. Progressive Phase Routing
+## 1. Adaptive Tracks (Skip Unneeded Ceremony)
 
-Load **only** the reference doc for the active phase (never preload all references):
-
-| Intent / Shortcut | Phase | Read Only |
+| Track | When to Use | Active Stages |
 | :--- | :--- | :--- |
-| `/go new`, `/go-new`, `/go:new`, new idea/bug/feature | Brainstorm & Design | [references/brainstorm.md](./references/brainstorm.md) |
-| `/go run`, `/go-run`, `/go:run`, plan / implement / resume | Plan & Execute | [references/execute.md](./references/execute.md) |
-| `/go review`, `/go-review`, `/go:review`, review code | Code Review | [references/review.md](./references/review.md) |
-| `/go archive`, `/go-archive`, `/go:archive`, finish & archive | Mandatory Archive | [references/archive.md](./references/archive.md) |
-| `/go handoff`, pause / switch model or agent mid-task | Mid-Task Handoff | Read [references/execute.md](./references/execute.md) §6 (flush sanitized snapshot + dead ends) |
-| `/go status`, `/go-status`, `/go:status`, check progress | Status Snapshot | Run `go-cli.mjs status` and reply directly |
-| `/go remember <note>` / save alias, term, or workspace rule | Workspace Memory | Run `go-cli.mjs memory add --text "<note>" --section "<section>"` |
+| **`feature`** (`M`/`L`) | New features, refactors, greenfield builds | `1 Probe → 2 Brainstorm → 3 Design (gate) → 4 Plan DAG → 5 Execute → 6 Verify → 7 Review → 8 Archive` |
+| **`bugfix`** (`S`/`M`) | Bugs, regressions, production incidents | `1 Probe → 2 Systematic Diagnose → 3 Fix Design (gate) → [4 Plan if M] → 5 Execute → 6 Verify → 7 Review → 8 Archive` |
+| **`quick`** (`S`) | Localized tweaks, small well-defined edits | `1 Probe → 3 Compact Design+Plan (gate) → 5 Execute → 6 Verify → 7 Light Review → 8 Archive` |
 
-If the user simply invokes `/go` with no subcommand:
-- 1 active task exists → offer to resume it at its exact current phase.
-- Multiple active tasks exist → show `go-cli.mjs status` and ask which to resume/archive, or start new.
-- No active tasks exist → enter Brainstorm & Design.
+## 2. Progressive Phase Routing (Load Only the Active Stage)
 
-## 2. Non-Negotiable Guardrails
+Never preload all references. Read **only** the file for the current stage:
 
-1. **Ponytail Minimalism (Anti-Bloat)**: Build the smallest complete change that solves the task. Reuse existing codebase modules/patterns before inventing anything new. No speculative abstractions, unasked options, or "for later" scaffolding. Mark known deferred limits with `shortcut: <limit>, <when to upgrade>`.
-2. **Tiered CodeGraph + Graceful Fallback**:
-   - If `probe` shows `codegraph.available: true`, use `codegraph` (`init` if uninitialized, `sync` only when code changed) for cross-file symbol lookup, call chains (`callers`/`callees`), impact analysis, and unfamiliar modules.
-   - Skip `codegraph` for known file paths, configs, docs, or literal string searches.
-   - If `codegraph` is not installed, silently fall back to native search tools without erroring.
-3. **Batched Calls (`agy-fast` Principle)**: Batch independent read-only inspections (files, probes, checks) into parallel tool calls in a single turn. Keep replies short and readable in one pass.
-4. **Hard Planning Boundary**: Never edit project source code until the user approves `design.md` (with clickable file path shown).
-5. **No Forgotten Review or Archive**:
-   - After execution completes, transition state to `pending_review` and prompt for `/go-review`. Review can only be skipped if the user explicitly opts out (`--review skipped_by_user`).
-   - **Archiving is mandatory and cannot be skipped** (including after bug fixes). Always prompt for `/go-archive` once implementation/review finishes.
-6. **Cross-Session / Cross-Agent Continuity**: Persist phase transitions to `.go/active/<topic>/state.json` via `go-cli.mjs update` and keep `## Resume Snapshot` (including `Dead Ends`) current in `plan.md` (or `design.md` for `S`-sized tasks) so any new session, model, or agent can resume or archive without prior chat history.
-7. **Sanitization Redline**: Never write secrets, tokens, API keys, passwords, connection strings, or sensitive personal/customer data into any `.go/` file (`state.json`, `design.md`, `plan.md`, `SUMMARY.md`, `DECISIONS.md`, `MEMORY.md`). Always redact before writing.
-8. **Conditional Backend DDD**: Load [references/ddd.md](./references/ddd.md) **only** for backend domain/service architecture work (`Api -> Application -> Domain`); never load or apply it to frontend/UI, scripts, or config tasks.
+| Shortcut / Intent | Stage | Reference File |
+| :--- | :--- | :--- |
+| `/go` (smart router) | Auto-route | [references/01-probe.md](./references/01-probe.md) |
+| `/go-new`, `/go:new` | 1–3 · Feature Discovery & Design Gate | [references/02-discover.md](./references/02-discover.md) → [references/03-design.md](./references/03-design.md) |
+| `/go-debug`, `/go:debug` | 1–3 · Bugfix Systematic Diagnosis & Fix Gate | [references/02-discover.md](./references/02-discover.md) → [references/03-design.md](./references/03-design.md) |
+| `/go-plan`, `/go:plan` | 4 · Task DAG, File Ownership & Isolation | [references/04-plan.md](./references/04-plan.md) |
+| `/go-run`, `/go:run` | 5–6 · Execute / Resume & Boundary Verify | [references/05-execute.md](./references/05-execute.md) → [references/06-verify.md](./references/06-verify.md) |
+| `/go-review`, `/go:review` | 7 · Dual Code Review & Fix Loop | [references/07-review.md](./references/07-review.md) |
+| `/go-archive`, `/go:archive` | 8 · Delivery, Mandatory Archive & Memory | [references/08-archive.md](./references/08-archive.md) |
+| `/go-handoff`, `/go handoff` | Mid-Task Sanitized Handoff | [references/05-execute.md](./references/05-execute.md) §5 |
+| `/go-status`, `/go:status` | Instant Status & Debt Snapshot | Run `go-cli.mjs status` (and `debt` if asked) directly |
+| `/go remember <note>` | Persist Workspace Memory | Run `go-cli.mjs memory add --text "<note>" --section "<section>"` |
+
+## 3. Non-Negotiable Guardrails
+
+1. **Ponytail Minimalism**: Smallest complete diff; reuse existing codebase modules first; zero speculative abstractions or unasked features. Tag deferred limits with `shortcut: <limit>, <when to upgrade>`.
+2. **Tiered CodeGraph + Graceful Fallback**: If `codegraph.available: true`, use `codegraph` (`init` once, `sync` only after code changes) for cross-file symbols, `callers`/`callees`, and `impact`. Skip for known paths, configs, docs, or literal strings. Silently fall back to native search if absent.
+3. **Batched Calls (`agy-fast` Principle)**: Issue independent read-only inspections in parallel within one turn. Keep replies scannable in one read.
+4. **Hard Design Gate**: Zero source code edits until the user approves `.go/active/<topic>/design.md` (with clickable file link shown).
+5. **Implementation-First Boundary Testing**: Implement against `design.md` first, then add focused tests against public seams/contracts—**never write tests before implementation, never write speculative tests, and never write tautological/mirror tests**.
+6. **Evidence Before Claims**: Never claim tests, builds, or checks pass without running them and recording real output in Stage 6.
+7. **Conditional Backend DDD**: Load [references/ddd.md](./references/ddd.md) **only** for backend service/domain work (`Api -> Application -> Domain`). Never load or apply it to frontend/UI, scripts, or config tasks.
+8. **No Forgotten Review or Archive**: Review (`Stage 7`) can only be skipped on explicit user confirmation (`--review skipped_by_user`). **Archiving (`Stage 8`) is mandatory and cannot be skipped.**
+9. **Sanitization Redline**: Never write secrets, tokens, passwords, API keys, connection strings, or sensitive customer data into any `.go/` file (`go-cli.mjs` also blocks common secret patterns deterministically).
