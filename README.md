@@ -100,7 +100,7 @@
 
 ```bash
 # 从 v2 中文分支全局安装全部 9 个技能
-npx skills add https://github.com/balck3py/go-workflow/tree/v2/workflow-redesign-cn --skill '*' -g
+npx skills add "https://github.com/balck3py/go-workflow.git#v2/workflow-redesign-cn" --skill '*' -g
 
 # 也可以先克隆到本地，再从磁盘安装
 git clone -b v2/workflow-redesign-cn https://github.com/balck3py/go-workflow.git
