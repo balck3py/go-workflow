@@ -19,6 +19,7 @@ Goal: catch functional gaps, architecture drift, edge-case bugs, fake tests, and
 - **Security & Sanitization**: validation at trust boundaries, no data-loss paths, no secrets/credentials leaked in code or `.go/` files.
 - **Ponytail Minimalism**: flag unnecessary wrappers, speculative options, dead code, or duplicated logic already available in the codebase; check any `shortcut:` comments are accurate and justified.
 - **Test Quality Audit**: reject speculative tests, tautological/mirror tests deriving expected values via the same implementation logic, and fragile tests over-mocking private internals.
+- **Executable Over Prose**: flag any added or stale doc/rule prose that merely restates code/types or should be enforced via a type, linter, analyzer, or automated test instead of Markdown.
 
 ## 3. Ranked Findings & Capped Fix Loop
 

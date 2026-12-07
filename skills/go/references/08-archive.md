@@ -54,12 +54,15 @@ The CLI deterministically:
 
 ## 5. Distill Durable Workspace Memory (`.go/MEMORY.md`)
 
-Check whether this task revealed any **durable folder-level knowledge** worth keeping permanently in `.go/MEMORY.md` (distinct from task-level `DECISIONS.md`; strictly redacted):
-- Project aliases (in multi-project parent folders) or agreed domain terms (`## Project Aliases & Terms`)
-- Build/test/deploy conventions (`## Workspace Rules`)
-- Environment traps or recurring caveats (`## Environment & Gotchas`)
+Before adding anything to `.go/MEMORY.md` (distinct from task-level `DECISIONS.md`; strictly redacted), classify each candidate with the **Executable-Over-Prose filter**:
+- **Restates code or types** → do **not** write (prune if an old line is now redundant or stale).
+- **Mechanically enforceable** (naming, layer imports, formatting, recurring bug pattern) → prefer turning it into a linter, compiler/analyzer rule, hook, or test rather than prose.
+- **Irreducible judgment call / alias / non-automatable gotcha** → keep concisely in `.go/MEMORY.md`:
+  - Project aliases (in multi-project parent folders) or agreed domain terms (`## Project Aliases & Terms`)
+  - Non-automatable build/test/deploy conventions (`## Workspace Rules`)
+  - Environment traps or recurring caveats (`## Environment & Gotchas`)
 
-If yes, propose 1–3 concise bullets and, once confirmed (or requested), persist via:
+If irreducible items remain, propose 1–3 concise bullets (plus any stale lines to prune) and, once confirmed (or requested), persist via:
 ```bash
 node "<SKILL_DIR>/scripts/go-cli.mjs" memory add \
   --section "<Project Aliases & Terms|Workspace Rules|Environment & Gotchas>" \

@@ -119,6 +119,7 @@ Compressed 4- or 5-step workflows tend to merge fundamentally different cognitiv
 4. **Implementation-First Boundary Testing**: Implement against `design.md` first, then add focused tests against public seams/contracts—never test-first, never speculative, never tautological/mirror tests, and never over-mocking private internals.
 5. **Conditional Backend DDD**: `references/ddd.md` applies strictly to backend service/domain work and is never loaded for frontend/UI, scripts, or config changes.
 6. **Zero-Loss Continuity & Sanitization**: `state.json`, `Resume Snapshot` (with `Dead Ends`), `/go-handoff`, and deterministic secret-pattern blocking guarantee safe handoffs across sessions, models, and agents.
+7. **Executable Over Prose**: Rules that types, linters, analyzers, hooks, or tests can enforce mechanically are converted into executable checks rather than bloated Markdown prose; `.go/MEMORY.md` retains only irreducible judgment calls, aliases, and non-automatable gotchas (and prunes stale lines).
 
 ---
 

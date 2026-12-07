@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [2.0.0-alpha.1] - 2026-12-06
 
 ### Added
+- **Executable-Over-Prose guardrail** across `SKILL.md`, `references/07-review.md`, `references/08-archive.md`, and `README.md`: enforces converting mechanically checkable rules and recurring failure modes into types, linters, analyzers, hooks, or tests instead of piling up Markdown prose, and applies a 3-way filter (restates code → skip/prune, enforceable → automate, irreducible → keep) when updating `.go/MEMORY.md`.
 - **3 Adaptive Tracks x 8 Orthogonal Stages architecture** (`v2/workflow-redesign` branch):
   - Tracks: `feature` (full 8 stages), `bugfix` (systematic root-cause diagnosis instead of feature brainstorming), and `quick` (`S`-sized fast lane).
   - Numbered on-demand stage guides under `skills/go/references/`: `01-probe.md`, `02-discover.md`, `03-design.md`, `04-plan.md`, `05-execute.md`, `06-verify.md`, `07-review.md`, `08-archive.md`, plus conditional `ddd.md`.
