@@ -46,12 +46,15 @@ The CLI automatically:
 
 ## 4. Workspace Memory Check (`.go/MEMORY.md`)
 
-Distinct from task-level `DECISIONS.md`, check whether this task uncovered any **durable folder-level knowledge** worth keeping permanently in `.go/MEMORY.md` (strictly redacted—never store secrets/tokens/credentials):
-- New project aliases or agreed domain terms (especially in multi-project parent folders or backend DDD codebases)
-- New build/test/deploy rules or environment gotchas
-- Team/user conventions discovered during implementation or review
+Before adding anything to `.go/MEMORY.md` (distinct from task-level `DECISIONS.md`; strictly redacted—never store secrets/tokens/credentials), classify each candidate with the **Executable-Over-Prose filter**:
+- **Restates code or types** → do **not** write (prune if an old line is now redundant or stale).
+- **Mechanically enforceable** (naming, layer imports, formatting, recurring bug pattern) → prefer turning it into a linter, compiler/analyzer rule, hook, or test rather than prose.
+- **Irreducible judgment call / alias / non-automatable gotcha** → keep concisely in `.go/MEMORY.md`:
+  - New project aliases or agreed domain terms (especially in multi-project parent folders or backend DDD codebases)
+  - Non-automatable build/test/deploy rules or environment gotchas
+  - Team/user conventions that tools cannot check
 
-If yes, propose 1–3 concise bullet items and—once confirmed (or if the user asked to remember them)—save via:
+If irreducible items remain, propose 1–3 concise bullet items (plus any stale lines to prune) and—once confirmed (or if the user asked to remember them)—save via:
 ```bash
 node "<SKILL_DIR>/scripts/go-cli.mjs" memory add --section "<Project Aliases & Terms|Workspace Rules|Environment & Gotchas>" --text "<concise rule>"
 ```

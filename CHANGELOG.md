@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-07
+
+### Added
+- **Executable-Over-Prose guardrail** across `SKILL.md`, `references/review.md`, `references/archive.md`, and `README.md`: enforces converting mechanically checkable rules and recurring failure modes into types, linters, analyzers, hooks, or tests instead of piling up Markdown prose, and applies a 3-way filter (restates code → skip/prune, enforceable → automate, irreducible → keep) when updating `.go/MEMORY.md`.
+
 ## [1.1.0] - 2026-12-06
 
 ### Added

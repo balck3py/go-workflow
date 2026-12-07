@@ -175,6 +175,7 @@ All runtime state is isolated inside `.go/`, supporting both single repositories
 - **Implementation-first boundary tests**: Code is implemented from `design.md` first; tests are added afterward against public seams/contracts—never test-first, never speculative, and never mirroring implementation formulas or over-mocking private internals.
 - **Conditional backend DDD**: `skills/go/references/ddd.md` (`Api -> Application -> Domain` boundaries, aggregates, ubiquitous language) loads strictly for backend domain work and is never loaded for frontend/UI, scripts, or config changes.
 - **Sanitization redline**: Secrets, tokens, passwords, connection strings, and sensitive personal/customer data are strictly redacted before writing any `.go/` file.
+- **Executable over prose**: Rules that types, linters, analyzers, hooks, or tests can enforce mechanically are converted into executable checks rather than Markdown prose; `.go/MEMORY.md` retains only irreducible judgment calls, aliases, and non-automatable gotchas (and prunes stale lines).
 - **Progressive disclosure**: Core `SKILL.md` stays minimal; phase-specific instructions under `skills/go/references/` are loaded strictly on demand.
 
 ---
