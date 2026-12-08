@@ -46,12 +46,18 @@ Then immediately read and execute [06-verify.md](./06-verify.md).
 ## 5. Mid-Task Handoff (`/go-handoff` or `/go handoff`)
 
 Whenever the user wants to pause, compact context, or switch models/agents mid-task:
-1. Flush exact in-progress status, verified facts, modified files, **`Dead Ends`**, and exact next command into `## Resume Snapshot` in `plan.md` (or `design.md` if no `plan.md`).
-2. Strictly redact any secrets/tokens/credentials.
-3. Record handoff metadata in `state.json` (the CLI also runs deterministic secret-pattern detection):
+1. **Target file**: Overwrite `## Resume Snapshot` in `.go/active/<topic>/plan.md` (or `design.md` if no `plan.md`). If no active `go` task exists (ad-hoc session), write a standalone `.go/handoff-latest.md` using the same structure.
+2. **Canonical handoff rules** (sort by relevance to the next step, never append chronological chat logs):
+   - **Overwrite & deduplicate**: Keep one canonical latest entry per fact—replace stale state instead of appending history.
+   - **Preserve rejected options & dead ends**: Record 1-line `Rejected Options` (`<option> — why not`) and `Dead Ends` (`Tried Y — failed because Z`).
+   - **Distill tool output by recompute cost**: Drop raw dumps and cheap/deterministic scans; keep only key facts with exact evidence pointers (`file:line`, command) when recomputing is slow, expensive, or error-prone.
+   - **Verbatim whitelist**: Keep **IDs, file paths, versions, commands, verbatim error messages, and key decisions** word-for-word; paraphrase everything else, favoring *why* over *how* unless non-obvious.
+   - **Sanitize strictly**: Verify zero secrets, tokens, passwords, or connection strings are written.
+   - **Cold-start exit test**: Before finishing, verify a brand-new agent reading ONLY this snapshot can continue without asking the user to repeat anything.
+3. If an active task exists, record handoff metadata in `state.json` (the CLI also runs deterministic secret-pattern detection):
    ```bash
    node "<SKILL_DIR>/scripts/go-cli.mjs" handoff "<topic>" \
      --next "<exact next step>" \
      [--dead-end "<ruled-out path>"]
    ```
-4. Reply with a 3-line handoff summary and clickable links to `state.json` and `plan.md` / `design.md`.
+4. Reply with a 3-line handoff summary and clickable links to the updated artifact(s).

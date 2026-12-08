@@ -173,7 +173,7 @@ Includes both `plugin.json` (Antigravity) and `.claude-plugin/plugin.json` (Clau
 | `/go-run` | `/go:run` | 5–6 | Execute or resume tasks across sessions/models/agents, then run boundary verification with real evidence. |
 | `/go-review` | `/go:review` | 7 | Two-pass code review (Spec/DDD + Quality/Security/Test Integrity) with ≤2-round fix loop. |
 | `/go-archive` | `/go:archive` | 8 | Optional delivery summary, mandatory context-free archiving, `DECISIONS.md` lineage, and `MEMORY.md` check. |
-| `/go-handoff` | `/go:handoff` | 5 | Flush sanitized in-progress state, `Dead Ends`, and exact next step for mid-task model/agent switching. |
+| `/go-handoff` | `/go:handoff` | 5 | Overwrites a canonical, sanitized `Resume Snapshot` (`Rejected Options`, `Dead Ends`, `file:line` pointers, verbatim errors/IDs/commands; or `.go/handoff-latest.md` for ad-hoc sessions) for zero-question model/agent switching. |
 | `/go-status` | `/go:status` | — | Instant status table (track, phase, verify, review, task progress) and optional `shortcut:` debt ledger. |
 | `/go remember <rule>` | `/go remember <rule>` | — | Persist a project alias, domain term, workspace rule, or gotcha to `.go/MEMORY.md`. |
 

@@ -27,8 +27,10 @@ Design the task graph so tasks in the same `parallel-group` have **strictly disj
 - **Current Phase**: planning
 - **Next Task**: T1
 - **Files Modified**: none yet
-- **Dead Ends**: none yet
-- **Rulings & Notes**: none yet
+- **Key Facts & Pointers**: none yet (`file:line` / exact commands; drop raw dumps & cheaply recomputable output)
+- **Rejected Options**: none yet (`<option> — why not`)
+- **Dead Ends**: none yet (`Tried Y — failed because Z`)
+- **Rulings & Open Loops**: none yet
 - **Verification Evidence**: pending
 
 ## Task DAG

@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [2.0.0-alpha.1] - 2026-12-06
 
 ### Added
+- **Canonical handoff protocol** (`references/04-plan.md`, `references/05-execute.md`, `skills/go-handoff/SKILL.md`, `README.md`): enforces 5 high-signal handoff rules—1-line `Rejected Options`, `Key Facts & Pointers` (`file:line`/commands filtered by recompute cost), verbatim whitelist (IDs, paths, versions, commands, exact errors, decisions), canonical in-place overwrite (no log appending), and a cold-start zero-question exit check—plus standalone `.go/handoff-latest.md` support for ad-hoc sessions without an active task.
 - **Executable-Over-Prose guardrail** across `SKILL.md`, `references/07-review.md`, `references/08-archive.md`, and `README.md`: enforces converting mechanically checkable rules and recurring failure modes into types, linters, analyzers, hooks, or tests instead of piling up Markdown prose, and applies a 3-way filter (restates code → skip/prune, enforceable → automate, irreducible → keep) when updating `.go/MEMORY.md`.
 - **3 Adaptive Tracks x 8 Orthogonal Stages architecture** (`v2/workflow-redesign` branch):
   - Tracks: `feature` (full 8 stages), `bugfix` (systematic root-cause diagnosis instead of feature brainstorming), and `quick` (`S`-sized fast lane).
