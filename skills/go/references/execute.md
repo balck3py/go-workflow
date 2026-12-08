@@ -21,8 +21,10 @@ If `plan.md` does not exist yet (for `M`/`L` tasks), write `.go/active/<topic>/p
 - **Current Phase**: planned
 - **Next Task**: T1
 - **Files Modified**: none yet
-- **Dead Ends**: none yet (record abandoned approaches/gotchas so the next model/session won't repeat them)
-- **Rulings & Notes**: none yet
+- **Key Facts & Pointers**: none yet (`file:line` / exact commands; drop raw dumps & cheaply recomputable output)
+- **Rejected Options**: none yet (`<option> — why not`)
+- **Dead Ends**: none yet (`Tried Y — failed because Z`)
+- **Rulings & Open Loops**: none yet
 
 ## Tasks
 - [ ] **T1** (`parallel-group: A`): <concise task title>
@@ -78,9 +80,15 @@ Immediately after each subtask completes and passes its verification check:
 ## 6. Mid-Task Handoff (`/go handoff`)
 
 When the user invokes `/go handoff` (or wants to pause / switch sessions, models, or agents mid-task):
-1. Compress current in-progress state into `## Resume Snapshot` inside `plan.md` (or `design.md` if still in brainstorming/S-size): exact current subtask & progress, verified facts, **Dead Ends** (paths ruled out), modified files, and the exact next command/action.
-2. **Sanitize strictly** — verify zero secrets, tokens, passwords, or connection strings are written.
-3. Sync `state.json` via `go-cli.mjs update` (keeping current `phase` and task counts) and output a 3-line handoff confirmation with the clickable artifact path.
+1. **Target file**: Overwrite `## Resume Snapshot` in `.go/active/<topic>/plan.md` (or `design.md` for `S`/brainstorming tasks). If no active `go` task exists (ad-hoc session), write a standalone `.go/handoff-latest.md` using the same structure.
+2. **Canonical handoff rules** (sort by relevance to the next step, never append chronological chat logs):
+   - **Overwrite & deduplicate**: Keep one canonical latest entry per fact—replace stale state instead of appending history.
+   - **Preserve rejected options & dead ends**: Record 1-line `Rejected Options` (`<option> — why not`) and `Dead Ends` (`Tried Y — failed because Z`).
+   - **Distill tool output by recompute cost**: Drop raw dumps and cheap/deterministic scans; keep only key facts with exact evidence pointers (`file:line`, command) when recomputing is slow, expensive, or error-prone.
+   - **Verbatim whitelist**: Keep **IDs, file paths, versions, commands, verbatim error messages, and key decisions** word-for-word; paraphrase everything else, favoring *why* over *how* unless non-obvious.
+   - **Sanitize strictly**: Verify zero secrets, tokens, passwords, or connection strings are written.
+   - **Cold-start exit test**: Before finishing, verify a brand-new agent reading ONLY this snapshot can continue without asking the user to repeat anything.
+3. If an active task exists, sync `state.json` via `go-cli.mjs update` (keeping current `phase` and task counts), then output a 3-line handoff confirmation with the clickable artifact path.
 
 ## 7. Post-Execution Hand-Off (Anti-Forgetfulness)
 

@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-08
+
+### Changed
+- **Canonical handoff protocol** (`skills/go/references/execute.md`, `README.md`): upgraded `## Resume Snapshot` and `/go handoff` with 5 high-signal rules—1-line `Rejected Options`, `Key Facts & Pointers` (`file:line`/commands filtered by recompute cost), verbatim whitelist (IDs, paths, versions, commands, exact errors, decisions), canonical in-place overwrite (no log appending), and a cold-start zero-question exit check—plus standalone `.go/handoff-latest.md` support for ad-hoc sessions without an active task.
+
 ## [1.1.1] - 2026-12-07
 
 ### Added

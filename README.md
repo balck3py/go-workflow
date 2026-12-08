@@ -121,7 +121,7 @@ This repository ships both `plugin.json` (Antigravity) and `.claude-plugin/plugi
 | `/go-run` | `/go:run` | Creates `plan.md` (for `M`/`L` tasks), executes or resumes tasks across sessions/models/agents, and checkpoints every subtask. |
 | `/go-review` | `/go:review` | Performs dual review (specification alignment + code quality, edge cases, security, minimalism). |
 | `/go-archive` | `/go:archive` | Runs mandatory archiving: writes `SUMMARY.md`, updates `.go/DECISIONS.md`, moves artifacts to `.go/archive/`, and checks `.go/MEMORY.md`. |
-| `/go handoff` | `/go handoff` | Flushes sanitized in-progress state, `Dead Ends`, and exact next step to `Resume Snapshot` for mid-task session/model/agent handoff. |
+| `/go handoff` | `/go handoff` | Overwrites a canonical, sanitized `Resume Snapshot` (with `Rejected Options`, `Dead Ends`, `file:line` pointers, and verbatim errors/IDs/commands; writes `.go/handoff-latest.md` when no task is active) for zero-question session/model/agent handoff. |
 | `/go-status` | `/go:status` | Prints a compact status table for all active and unarchived tasks across root and child projects. |
 | `/go remember <rule>` | `/go remember <rule>` | Persists a durable project alias, domain term, workspace rule, or environment gotcha to `.go/MEMORY.md`. |
 
