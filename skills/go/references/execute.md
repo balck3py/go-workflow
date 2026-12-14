@@ -2,17 +2,19 @@
 
 Goal: turn approved `design.md` into verified, minimal code with continuous checkpointing so any session, model, or agent can take over cleanly.
 
-## 1. Cold-Start / Cross-Agent Resume Protocol
+## 1. Cold-Start / Cross-Agent Resume Protocol (Zero Source Pre-Reading)
 
-On entry (whether fresh or resumed from another session/model/agent):
-1. Read `.go/active/<topic>/state.json`.
-2. If `phase === "awaiting_approval"` and the user has NOT yet approved `design.md`, show the clickable path to `design.md` and ask for approval first.
-3. Read `.go/active/<topic>/design.md` and (if present) `.go/active/<topic>/plan.md` (especially `## Resume Snapshot`), plus `.go/MEMORY.md`.
+On entry (fresh, after `/compact`, or from another session/model/agent):
+1. Read **ONLY** `.go/` disk artifacts in one batched turn: `.go/active/<topic>/state.json`, `design.md`, `plan.md` (if present, especially `## Resume Snapshot`), and `.go/MEMORY.md`. **Do NOT read any project source files yet.**
+2. **Gate A (`design.md`)**: If `phase === "awaiting_approval"` and the user has NOT approved `design.md`, stop immediately, show the clickable link to `design.md`, and wait for approval.
+3. **Gate B (`plan.md`)**: If `size !== "S"` and `plan.md` does **NOT** exist yet, go to **§2** to write `plan.md` and **STOP** — never write `plan.md` and edit source code in the same turn.
 4. Never trust stale chat memory over disk files — disk artifacts are the single source of truth.
 
-## 2. Create `plan.md` (Skip for `S` Tasks Already Planned in `design.md`)
+## 2. Create `plan.md` & Stop for Confirmation (Skip for `S` Tasks Already Planned in `design.md`)
 
-If `plan.md` does not exist yet (for `M`/`L` tasks), write `.go/active/<topic>/plan.md`:
+When `size !== "S"` and `plan.md` does not exist yet:
+- **Zero bulk source reading**: Derive `plan.md` from `design.md`, `Resume Snapshot`, and `.go/MEMORY.md`. If you need to confirm a few file paths or symbol locations, run targeted `codegraph query`/`files` (or a single directory listing) — **NEVER bulk-read full source files into the main context while planning**.
+- Write `.go/active/<topic>/plan.md`:
 
 ```markdown
 # Plan: <Title>
@@ -35,21 +37,26 @@ If `plan.md` does not exist yet (for `M`/`L` tasks), write `.go/active/<topic>/p
 - [ ] **T3** (`depends: T1, T2`): ...
 ```
 
-Update state:
+Update state to `planned` and **STOP**:
 ```bash
-node "<SKILL_DIR>/scripts/go-cli.mjs" update "<topic>" --phase executing --done 0 --total <N>
+node "<SKILL_DIR>/scripts/go-cli.mjs" update "<topic>" --phase planned --done 0 --total <N>
 ```
 
-## 3. Adaptive Execution Mode
+Present a clickable link to `.go/active/<topic>/plan.md` with a brief task list and wait for the user to confirm (e.g., by invoking `/go-run` again). **Do NOT edit project source code in the same turn that creates `plan.md`.**
 
-Choose the lowest-overhead execution strategy that preserves quality:
+## 3. Adaptive Execution Mode & Context-Budget Rules
 
-- **Inline Batched Mode** (`S` tasks, or 1–2 tightly coupled tasks, or hosts without subagent tools):
-  - Execute directly in the main context using batched parallel reads/edits (`agy-fast` principle).
-- **Subagent Mode** (`M`/`L` tasks with 3+ mostly independent subtasks, when subagent tools are available):
-  - Dispatch isolated implementer subagents per independent task (or parallel batch for tasks in the same `parallel-group`).
-  - Pass **only** what each subagent needs: task block from `plan.md`, relevant section of `design.md`, workspace rules from `MEMORY.md`, and Ponytail minimalism rules. Never dump full chat history.
-  - Main agent coordinates, validates results, and updates checkpoints.
+Only enter execution once `plan.md` exists (or `design.md` is approved for `S` tasks). Update `--phase executing` when starting the first subtask.
+
+- **Strict Just-in-Time Reading (Anti-Context-Bloat)**:
+  - Read **only** files needed for the **current `Next Task`** (never pre-read files for later tasks `T2..TN` upfront).
+  - Use `codegraph node`/`callers` (when `codegraph.available: true`) or `read_file` with `StartLine`/`EndLine` around `Key Facts & Pointers` instead of reading dozens of full files.
+- **Mandatory Subagent Isolation** (`M`/`L` tasks with **≥3 subtasks**, OR any subtask requiring **>8 source files**, when subagent tools are available):
+  - **MUST** dispatch isolated implementer subagent(s) per task (or parallel wave per `parallel-group`) so bulk source reads stay inside disposable subagent contexts and never inflate the main session.
+  - Pass **only** a narrow packet: task block from `plan.md`, relevant section of `design.md`, `.go/MEMORY.md`, `Key Facts & Pointers`, `Rejected Options`, `Dead Ends`, and Ponytail rules (plus `ddd.md` if backend domain work). Never dump full chat history.
+  - Main agent validates results and updates checkpoints.
+- **Inline Batched Mode** (`S` tasks, 1–2 tightly coupled tasks reading ≤8 files, or hosts without subagent tools):
+  - Execute directly in the main context using targeted sliced reads and batched parallel edits (`agy-fast` principle).
 
 ## 4. Coding Discipline During Execution
 

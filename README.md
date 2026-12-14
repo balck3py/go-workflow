@@ -116,9 +116,10 @@ This repository ships both `plugin.json` (Antigravity) and `.claude-plugin/plugi
 
 | Command | Plugin Alias | Purpose |
 | :--- | :--- | :--- |
-| `/go` | `/go` | Smart entry point: inspects unarchived tasks, resumes active work, or starts a new workflow. |
+| `/go` | `/go` | Read-only smart router: inspects unarchived tasks, loads `Resume Snapshot` without scanning source files or editing code, reports current stage, and asks how to proceed. |
 | `/go-new` | `/go:new` | Runs preflight probe, conducts focused brainstorming, and generates `design.md` up to the approval gate. |
-| `/go-run` | `/go:run` | Creates `plan.md` (for `M`/`L` tasks), executes or resumes tasks across sessions/models/agents, and checkpoints every subtask. |
+| `/go plan` | `/go plan` | Generates `plan.md` from an approved `design.md` without bulk source reading, sets `planned`, and stops for user confirmation. |
+| `/go-run` | `/go:run` | Executes or resumes an **approved** plan (if `plan.md` is missing on `M`/`L` tasks, generates `plan.md` and stops instead of editing code). Enforces Just-in-Time reads and mandatory subagent isolation for ≥3 subtasks or >8 files. |
 | `/go-review` | `/go:review` | Performs dual review (specification alignment + code quality, edge cases, security, minimalism). |
 | `/go-archive` | `/go:archive` | Runs mandatory archiving: writes `SUMMARY.md`, updates `.go/DECISIONS.md`, moves artifacts to `.go/archive/`, and checks `.go/MEMORY.md`. |
 | `/go handoff` | `/go handoff` | Overwrites a canonical, sanitized `Resume Snapshot` (with `Rejected Options`, `Dead Ends`, `file:line` pointers, and verbatim errors/IDs/commands; writes `.go/handoff-latest.md` when no task is active) for zero-question session/model/agent handoff. |
@@ -176,6 +177,7 @@ All runtime state is isolated inside `.go/`, supporting both single repositories
 - **Conditional backend DDD**: `skills/go/references/ddd.md` (`Api -> Application -> Domain` boundaries, aggregates, ubiquitous language) loads strictly for backend domain work and is never loaded for frontend/UI, scripts, or config changes.
 - **Sanitization redline**: Secrets, tokens, passwords, connection strings, and sensitive personal/customer data are strictly redacted before writing any `.go/` file.
 - **Executable over prose**: Rules that types, linters, analyzers, hooks, or tests can enforce mechanically are converted into executable checks rather than Markdown prose; `.go/MEMORY.md` retains only irreducible judgment calls, aliases, and non-automatable gotchas (and prunes stale lines).
+- **Hard plan gate & read budget**: For `M`/`L` tasks, `plan.md` must exist and be confirmed before any source file is edited (creating `plan.md` never edits code in the same turn and never bulk-reads the codebase). During execution, reads are strictly Just-in-Time for the current subtask (preferring CodeGraph and line slices), and tasks with ≥3 subtasks or >8 source files mandatorily dispatch isolated subagents to prevent main-context blowup.
 - **Progressive disclosure**: Core `SKILL.md` stays minimal; phase-specific instructions under `skills/go/references/` are loaded strictly on demand.
 
 ---

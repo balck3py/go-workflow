@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-14
+
+### Fixed
+- **Enforced Plan-Before-Code Gate** (`skills/go/SKILL.md`, `skills/go/references/execute.md`, `skills/go-run/SKILL.md`): `/go-run` no longer creates `plan.md` and edits project source code in the same turn. When `plan.md` is missing on `M`/`L` tasks, it writes `plan.md` from `.go/` docs (zero bulk source reading), sets `--phase planned`, and stops for user confirmation.
+- **Prevented post-compact context blowup** (`skills/go/SKILL.md`, `skills/go/references/execute.md`): added strict **Main-Context Read Budget** — bare `/go` is strictly read-only (zero source reads or code edits); `/go-run` cold-start reads only `.go/` files first, enforces Just-in-Time single-subtask reading with CodeGraph/line slicing, and mandates isolated subagent dispatch when `M`/`L` tasks have ≥3 subtasks or require reading >8 source files.
+
 ## [1.1.2] - 2026-12-08
 
 ### Changed

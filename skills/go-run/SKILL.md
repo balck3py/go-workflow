@@ -11,5 +11,5 @@ license: MIT
 
 1. Resolve the sibling `go` skill directory (`../go/` relative to this `SKILL.md`).
 2. Read `../go/SKILL.md` and `../go/references/execute.md`.
-3. Run `node "../go/scripts/go-cli.mjs" probe` to locate active tasks and load `.go/MEMORY.md`.
-4. Resume from `.go/active/<topic>/state.json` + `design.md` + `plan.md` (`## Resume Snapshot`), checkpoint after every subtask, and prompt for `/go-review` and mandatory `/go-archive` upon completion.
+3. Run `node "../go/scripts/go-cli.mjs" probe` and read ONLY `.go/` artifacts (`state.json`, `design.md`, `plan.md` / `Resume Snapshot`, `.go/MEMORY.md`) — zero source-file pre-reading.
+4. Enforce gates strictly: if `plan.md` is missing for an `M`/`L` task, write `plan.md` (without bulk reading source files), set `--phase planned`, and **STOP** for user confirmation. Once approved, execute Just-in-Time (mandatory subagent isolation for ≥3 subtasks or >8 files), checkpoint per subtask, and prompt for `/go-review` and mandatory `/go-archive`.
