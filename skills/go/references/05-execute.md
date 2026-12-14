@@ -2,22 +2,27 @@
 
 Goal: execute the approved design/plan with the smallest complete working diff, zero wasted turns, and airtight crash/switch resumability.
 
-## 1. Cold-Start / Cross-Agent Resume Protocol
+## 1. Cold-Start / Cross-Agent Resume Protocol (Zero Source Pre-Reading)
 
-Whether continuing in the same session or taking over from a different model/agent:
-1. Read `.go/active/<topic>/state.json`, `design.md`, `plan.md` (if present, especially `## Resume Snapshot`), and `.go/MEMORY.md` in one batched parallel turn.
-2. If `phase === "awaiting_approval"` and the user has not approved `design.md`, stop and ask for approval first.
-3. If `size !== "S"` and `plan.md` does not exist yet, run [04-plan.md](./04-plan.md) first.
-4. Always trust disk state over stale chat memory. Review `Dead Ends` immediately so ruled-out paths are never repeated.
+Whether continuing after `/compact` or taking over from a different session/model/agent:
+1. Read **ONLY** `.go/` disk artifacts in one batched parallel turn: `.go/active/<topic>/state.json`, `design.md`, `plan.md` (if present, especially `## Resume Snapshot`), and `.go/MEMORY.md`. **Do NOT read any project source files yet.**
+2. **Gate A (`design.md`)**: If `phase === "awaiting_approval"` and the user has not approved `design.md`, stop and ask for approval first.
+3. **Gate B (`plan.md`)**: If `size !== "S"` and `plan.md` does **NOT** exist yet, run [04-plan.md](./04-plan.md) to create `plan.md` and **STOP** — never create `plan.md` and edit source code in the same turn.
+4. Always trust disk state over stale chat memory. Review `Rejected Options` and `Dead Ends` immediately so vetoed/ruled-out paths are never repeated.
 
-## 2. Execution Mode Selection
+## 2. Execution Mode Selection & Main-Context Read Budget
 
-- **Inline Batched Mode** (`quick` / `S` tasks, 1–2 tightly coupled tasks, or hosts without subagents):
-  - Execute directly in the main context using batched parallel reads/edits (`agy-fast` principle).
-- **Parallel Subagent Mode** (`M`/`L` tasks with 3+ independent subtasks and disjoint file ownership, when subagent tools exist):
-  - Dispatch isolated implementer subagents per task (or parallel wave per `parallel-group`).
-  - Construct a narrow context packet: ONLY the task block from `plan.md`, relevant section of `design.md`, workspace rules from `.go/MEMORY.md`, `Dead Ends`, and Ponytail rules (plus `ddd.md` if backend domain work). Never dump full session history.
+Update `--phase executing` when starting the first subtask of an approved plan.
+
+- **Strict Just-in-Time Reading**:
+  - Read **only** files needed for the **current `Next Task`** — never pre-read files for later tasks (`T2..TN`) upfront.
+  - Prefer `codegraph node`/`callers` (when `codegraph.available: true`) or `read_file` with `StartLine`/`EndLine` around `Key Facts & Pointers` instead of reading dozens of full files.
+- **Mandatory Parallel Subagent Isolation** (`M`/`L` tasks with **≥3 subtasks**, OR any subtask requiring **>8 source files**, when subagent tools exist):
+  - **MUST** dispatch isolated implementer subagent(s) per task (or parallel wave per `parallel-group`) so bulk source reads stay inside disposable subagent contexts and never inflate the main session.
+  - Construct a narrow context packet: ONLY the task block from `plan.md`, relevant section of `design.md`, `.go/MEMORY.md`, `Key Facts & Pointers`, `Rejected Options`, `Dead Ends`, and Ponytail rules (plus `ddd.md` if backend domain work). Never dump full session history.
   - Main agent validates each subagent's diff against its `Owned Files` and updates checkpoints.
+- **Inline Batched Mode** (`quick` / `S` tasks, 1–2 tightly coupled tasks reading ≤8 files, or hosts without subagents):
+  - Execute directly in the main context using targeted sliced reads and batched parallel edits (`agy-fast` principle).
 
 ## 3. Implementation Discipline
 

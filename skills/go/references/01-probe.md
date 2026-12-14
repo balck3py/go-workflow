@@ -17,8 +17,8 @@ Inspect the returned JSON in one pass:
 
 ## 2. Unarchived Task Gate
 
-- **If the user invoked `/go` (bare router)**:
-  - 1 active task exists → present its current stage (`phase`, `tasks`, `nextStep`) and offer to resume immediately at that exact stage.
+- **If the user invoked `/go` (bare router — strictly read-only, zero source reads or code edits)**:
+  - 1 active task exists → read ONLY `.go/active/<topic>/state.json` + `Resume Snapshot`, report current phase/progress/next step, and ask how to proceed (never start editing automatically).
   - Multiple active tasks exist → show `go-cli.mjs status` table and ask which task to resume/archive, or whether to open a new task.
   - No active tasks exist → classify the request and proceed below.
 - **If starting a new task while `activeTasks` is non-empty**:

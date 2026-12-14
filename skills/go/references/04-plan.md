@@ -4,9 +4,9 @@ Goal: decompose an approved `design.md` (`M`/`L` tasks) into an unambiguous, con
 
 *(Skip this stage for `S`-sized tasks whose checklist is already embedded in `design.md`.)*
 
-## 1. Pre-Check
+## 1. Pre-Check & Zero Bulk Source Reading
 1. Verify `state.json` is approved (or user explicitly approved `design.md`).
-2. Re-read `.go/active/<topic>/design.md` from disk (the user may have edited it).
+2. Re-read **ONLY** `.go/` disk files: `.go/active/<topic>/design.md` and `.go/MEMORY.md`. If you need to confirm a few file paths or symbol names, use targeted `codegraph query`/`files` — **NEVER bulk-read full source files into the main context while planning**.
 3. Update phase:
    ```bash
    node "<SKILL_DIR>/scripts/go-cli.mjs" update "<topic>" --phase planning
@@ -52,11 +52,10 @@ Design the task graph so tasks in the same `parallel-group` have **strictly disj
   - **Check**: `<exact test/build command>`
 ```
 
-## 4. Persist Task Count & Proceed
+## 4. Persist Task Count & Stop for Plan Confirmation (Hard Plan Gate)
 
 ```bash
-node "<SKILL_DIR>/scripts/go-cli.mjs" update "<topic>" --phase executing --done 0 --total <N>
+node "<SKILL_DIR>/scripts/go-cli.mjs" update "<topic>" --phase planning --done 0 --total <N>
 ```
 
-- If the user invoked `/go-plan` explicitly, present a clickable link to `plan.md` with task summary and wait for `/go-run`.
-- If the user invoked `/go-run` after approving `design.md`, flow straight into [05-execute.md](./05-execute.md) without extra pause.
+**STOP IMMEDIATELY.** Present a clickable link to `.go/active/<topic>/plan.md` with a concise task summary and wait for user confirmation (e.g., via `/go-run`). **Never create `plan.md` and edit project source code in the same turn.**

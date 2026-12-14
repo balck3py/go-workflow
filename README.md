@@ -166,11 +166,11 @@ Includes both `plugin.json` (Antigravity) and `.claude-plugin/plugin.json` (Clau
 
 | Command | Plugin Alias | Stages | Purpose |
 | :--- | :--- | :---: | :--- |
-| `/go` | `/go` | Auto | Smart router: checks unarchived tasks, resumes active work, or classifies a new track. |
+| `/go` | `/go` | Auto | Read-only smart router: loads `Resume Snapshot` without scanning source files or editing code, reports stage/progress, and asks how to proceed. |
 | `/go-new` | `/go:new` | 1–3 | Feature / greenfield discovery, decision-tree brainstorm, and `design.md` approval gate. |
 | `/go-debug` | `/go:debug` | 1–3 | Systematic bugfix track: repro, CodeGraph root-cause isolation, `Dead Ends`, minimal fix design gate. |
-| `/go-plan` | `/go:plan` | 4 | Decompose approved `design.md` into a conflict-free Task DAG (`plan.md`) with file ownership. |
-| `/go-run` | `/go:run` | 5–6 | Execute or resume tasks across sessions/models/agents, then run boundary verification with real evidence. |
+| `/go-plan` | `/go:plan` | 4 | Decompose approved `design.md` into a conflict-free Task DAG (`plan.md`) without bulk source reads, then **stop for plan confirmation**. |
+| `/go-run` | `/go:run` | 5–6 | Execute or resume an **approved** plan (if `plan.md` is missing on `M`/`L`, creates `plan.md` and stops). Enforces Just-in-Time reads and mandatory subagent isolation for ≥3 subtasks or >8 files, then runs Stage 6 verification. |
 | `/go-review` | `/go:review` | 7 | Two-pass code review (Spec/DDD + Quality/Security/Test Integrity) with ≤2-round fix loop. |
 | `/go-archive` | `/go:archive` | 8 | Optional delivery summary, mandatory context-free archiving, `DECISIONS.md` lineage, and `MEMORY.md` check. |
 | `/go-handoff` | `/go:handoff` | 5 | Overwrites a canonical, sanitized `Resume Snapshot` (`Rejected Options`, `Dead Ends`, `file:line` pointers, verbatim errors/IDs/commands; or `.go/handoff-latest.md` for ad-hoc sessions) for zero-question model/agent switching. |
