@@ -6,6 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-29
+
+### Added
+- **Current-Truth Capability Specs** (`.go/specs/INDEX.md` + `.go/specs/<capability>.md`): added OpenSpec-inspired capability specifications holding only latest behavior contracts (`R*`), constraints/decisions (`C*`), and out-of-scope boundaries (≤60 lines per capability, lazy-initialized on first touch) with per-item `<!-- by: <archive-folder> -->` provenance.
+- **CLI Capability Spec Engine** (`skills/go/scripts/go-cli.mjs`):
+  - `spec show <capability> [--with-lineage]`: strips `<!-- by: ... -->` lineage tags by default so normal `/go` and `/go-new` turns never pull historical archive references into context.
+  - `spec list` & `spec check`: validates 1-to-1 `INDEX.md` consistency, unique `R*`/`C*` IDs, per-item `by:` tags, absence of `(Previously: ...)` history leaks or leftover `pending` tags, and emits a split warning above 60 lines.
+  - Concurrent capability overlap warnings (`--caps <a,b>` on `init`/`update`) surfaced automatically in `probe` and `status`.
+- **Automatic Capability Triage & Git-Only Fast Path** (`skills/go/SKILL.md`, `skills/go/references/brainstorm.md`): `/go <request>` now classifies work by whether capability truth changes — folding into active flows, opening a full workflow for capability deltas, or handling non-capability tweaks (styling/color, bug fixes restoring promised behavior, pure refactors, copy) git-only with zero `.go/` files — while `/go-new <request>` always runs the full workflow (allowing `Capability Delta: none — <reason>` for large refactors).
+- **Mandatory `## Capability Delta` Validation & Stamping on Archive**: `design.md` declares `ADDED` / `MODIFIED` / `REMOVED` items up front, `/go-review` checks code against the delta, and `go-cli.mjs archive` cross-checks merged `<!-- by: pending -->` entries in `.go/specs/` before stamping the final `YYYY-MM-DD-<topic>` archive ID.
+
+### Changed
+- **Objective Thresholds Replacing `S / M / L`** (`brainstorm.md`, `execute.md`, `review.md`): inline `## Plan` in `design.md` is used for `≤3` tasks and `≤5` files (standalone `plan.md` gate otherwise); isolated implementer subagents trigger at `≥3` subtasks or `>8` files; reviewer subagent triggers at `>5` files or `>200` changed lines.
+- **Flat-Token `probe` Output**: `probe` and `status` now return the stripped `.go/specs/` capability index instead of recent `.go/DECISIONS.md` entries (`DECISIONS.md` remains as a human-facing timeline recording `Capabilities:` per archived flow).
+
+### Removed
+- **BREAKING**: Removed `--size` (`S|M|L`) and `--supersedes` flags from `go-cli.mjs init`, `update`, and `archive`, and removed the `Size` column from `go-cli.mjs status` (legacy `size`/`supersedes` fields in existing `state.json` files are ignored on read and cleaned on update/archive).
+
 ## [1.1.3] - 2026-12-14
 
 ### Fixed

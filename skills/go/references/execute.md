@@ -5,15 +5,15 @@ Goal: turn approved `design.md` into verified, minimal code with continuous chec
 ## 1. Cold-Start / Cross-Agent Resume Protocol (Zero Source Pre-Reading)
 
 On entry (fresh, after `/compact`, or from another session/model/agent):
-1. Read **ONLY** `.go/` disk artifacts in one batched turn: `.go/active/<topic>/state.json`, `design.md`, `plan.md` (if present, especially `## Resume Snapshot`), and `.go/MEMORY.md`. **Do NOT read any project source files yet.**
+1. Read **ONLY** `.go/` disk artifacts in one batched turn: `.go/active/<topic>/state.json`, `design.md`, `plan.md` (if present, especially `## Resume Snapshot`), and `.go/MEMORY.md` (plus `go-cli.mjs spec show <cap>` for touched capabilities if needed). **Do NOT read any project source files yet.**
 2. **Gate A (`design.md`)**: If `phase === "awaiting_approval"` and the user has NOT approved `design.md`, stop immediately, show the clickable link to `design.md`, and wait for approval.
-3. **Gate B (`plan.md`)**: If `size !== "S"` and `plan.md` does **NOT** exist yet, go to **§2** to write `plan.md` and **STOP** — never write `plan.md` and edit source code in the same turn.
+3. **Gate B (`plan.md`)**: Check whether `design.md` contains an approved inline `## Plan` checklist (used when the change has **≤3 tasks and ≤5 files**). If `design.md` has **no** inline `## Plan` and `.go/active/<topic>/plan.md` does **NOT** exist yet, go to **§2** to write `plan.md` and **STOP** — never write `plan.md` and edit source code in the same turn.
 4. Never trust stale chat memory over disk files — disk artifacts are the single source of truth.
 
-## 2. Create `plan.md` & Stop for Confirmation (Skip for `S` Tasks Already Planned in `design.md`)
+## 2. Create `plan.md` & Stop for Confirmation (`>3` Tasks or `>5` Files)
 
-When `size !== "S"` and `plan.md` does not exist yet:
-- **Zero bulk source reading**: Derive `plan.md` from `design.md`, `Resume Snapshot`, and `.go/MEMORY.md`. If you need to confirm a few file paths or symbol locations, run targeted `codegraph query`/`files` (or a single directory listing) — **NEVER bulk-read full source files into the main context while planning**.
+When `design.md` does not have an inline `## Plan` and `plan.md` does not exist yet:
+- **Zero bulk source reading**: Derive `plan.md` from `design.md`, `Resume Snapshot`, `.go/MEMORY.md`, and `spec show` output. If you need to confirm a few file paths or symbol locations, run targeted `codegraph query`/`files` (or a single directory listing) — **NEVER bulk-read full source files into the main context while planning**.
 - Write `.go/active/<topic>/plan.md`:
 
 ```markdown
@@ -46,16 +46,16 @@ Present a clickable link to `.go/active/<topic>/plan.md` with a brief task list 
 
 ## 3. Adaptive Execution Mode & Context-Budget Rules
 
-Only enter execution once `plan.md` exists (or `design.md` is approved for `S` tasks). Update `--phase executing` when starting the first subtask.
+Only enter execution once `plan.md` is confirmed (or `design.md` with inline `## Plan` is approved). Update `--phase executing` when starting the first subtask.
 
 - **Strict Just-in-Time Reading (Anti-Context-Bloat)**:
   - Read **only** files needed for the **current `Next Task`** (never pre-read files for later tasks `T2..TN` upfront).
   - Use `codegraph node`/`callers` (when `codegraph.available: true`) or `read_file` with `StartLine`/`EndLine` around `Key Facts & Pointers` instead of reading dozens of full files.
-- **Mandatory Subagent Isolation** (`M`/`L` tasks with **≥3 subtasks**, OR any subtask requiring **>8 source files**, when subagent tools are available):
+- **Mandatory Subagent Isolation** (flows with **≥3 subtasks**, OR any subtask requiring **>8 source files**, when subagent tools are available):
   - **MUST** dispatch isolated implementer subagent(s) per task (or parallel wave per `parallel-group`) so bulk source reads stay inside disposable subagent contexts and never inflate the main session.
-  - Pass **only** a narrow packet: task block from `plan.md`, relevant section of `design.md`, `.go/MEMORY.md`, `Key Facts & Pointers`, `Rejected Options`, `Dead Ends`, and Ponytail rules (plus `ddd.md` if backend domain work). Never dump full chat history.
+  - Pass **only** a narrow packet: task block from `plan.md` (or `design.md`), relevant section of `design.md` (including `Capability Delta`), `.go/MEMORY.md`, `Key Facts & Pointers`, `Rejected Options`, `Dead Ends`, and Ponytail rules (plus `ddd.md` if backend domain work). Never dump full chat history.
   - Main agent validates results and updates checkpoints.
-- **Inline Batched Mode** (`S` tasks, 1–2 tightly coupled tasks reading ≤8 files, or hosts without subagent tools):
+- **Inline Batched Mode** (**1–2 tightly coupled tasks** reading **≤8 files**, or hosts without subagent tools):
   - Execute directly in the main context using targeted sliced reads and batched parallel edits (`agy-fast` principle).
 
 ## 4. Coding Discipline During Execution
@@ -71,13 +71,13 @@ Only enter execution once `plan.md` exists (or `design.md` is approved for `S` t
 - **CodeGraph Usage**:
   - When modifying shared symbols or fixing bugs in existing repos with CodeGraph available, run `codegraph callers` / `impact` (and `codegraph sync` once after edits if needed) before changing shared interfaces.
 - **Decisions Without Unnecessary Stalls**:
-  - Only stop to ask the user for destructive/irreversible actions, security-sensitive decisions, external side effects (push/publish/deploy), or broken specs.
+  - Only stop to ask the user for destructive/irreversible actions, security-sensitive decisions, external side effects (push/publish/deploy), or broken specs/undeclared capability deltas discovered mid-flight.
   - Record minor implementation rulings in `## Resume Snapshot` (`Ruling: <what> — <why>`).
 
 ## 5. Mandatory Checkpointing (After Every Subtask)
 
 Immediately after each subtask completes and passes its verification check:
-1. Mark `- [x]` in `plan.md` (or `design.md` for `S` tasks).
+1. Mark `- [x]` in `plan.md` (or inline `## Plan` in `design.md`).
 2. Update `## Resume Snapshot` (next task, modified files list, `Dead Ends`, rulings/gotchas — **redacting any secrets/tokens/credentials**).
 3. Update `state.json`:
    ```bash
@@ -87,7 +87,7 @@ Immediately after each subtask completes and passes its verification check:
 ## 6. Mid-Task Handoff (`/go handoff`)
 
 When the user invokes `/go handoff` (or wants to pause / switch sessions, models, or agents mid-task):
-1. **Target file**: Overwrite `## Resume Snapshot` in `.go/active/<topic>/plan.md` (or `design.md` for `S`/brainstorming tasks). If no active `go` task exists (ad-hoc session), write a standalone `.go/handoff-latest.md` using the same structure.
+1. **Target file**: Overwrite `## Resume Snapshot` in `.go/active/<topic>/plan.md` (or `design.md` when inline `## Plan` is used or still in brainstorming). If no active `go` task exists (ad-hoc session), write a standalone `.go/handoff-latest.md` using the same structure.
 2. **Canonical handoff rules** (sort by relevance to the next step, never append chronological chat logs):
    - **Overwrite & deduplicate**: Keep one canonical latest entry per fact—replace stale state instead of appending history.
    - **Preserve rejected options & dead ends**: Record 1-line `Rejected Options` (`<option> — why not`) and `Dead Ends` (`Tried Y — failed because Z`).
@@ -106,4 +106,4 @@ When all tasks are `[x]` and final verification passes:
    ```
 2. Update `## Resume Snapshot` with `Current Phase: pending_review` and verification evidence.
 3. Report concisely what changed, what was verified, and **explicitly prompt**:
-   - **Next step**: Run `/go-review` (recommended) — or reply explicitly if you want to skip review — and then run `/go-archive` (mandatory).
+   - **Next step**: Run `/go-review` (recommended) — or reply explicitly if you want to skip review — and then run `/go-archive` (mandatory, merges capability specs).

@@ -1,17 +1,54 @@
-# Phase 6: Mandatory Archive, Evolution Lineage & Workspace Memory
+# Phase 6: Mandatory Archive, Capability Spec Merge & Workspace Memory
 
-**Archiving cannot be skipped** (even after quick bug fixes or skipped reviews). It turns short-lived task folders into clean, searchable project memory so future changes build on `A1` instead of reverting to `A`.
+**Archiving cannot be skipped** for any task in `.go/active/`. It merges `design.md`'s `## Capability Delta` into `.go/specs/` (the single source of current capability truth), stamps per-item provenance (`<!-- by: <archive-folder> -->`), and records the human-facing timeline in `.go/DECISIONS.md`.
 
 ## 1. Context-Free Archive Capability
 
 This phase MUST work even if the conversation was reset, the model changed, or a different agent runs it. Reconstruct everything deterministically from disk:
-1. Read `.go/active/<topic>/state.json`, `design.md`, and `plan.md` (if present).
+1. Read `.go/active/<topic>/state.json`, `design.md` (especially `## Capability Delta`), and `plan.md` (if present).
 2. Run `git status --short` and `git diff --stat` (or `git log -n 5 --oneline`) if inside a Git repo to verify what actually landed.
-3. Check `state.json`:
+3. Check `state.json` and task checklist:
    - If `reviewStatus === "pending"`, **stop and remind the user**: ask whether to run `/go-review` first or explicitly confirm skipping review (`--review skipped_by_user`).
-   - If incomplete tasks `- [ ]` remain in `plan.md`, list them and ask the user whether to finish them or archive as-is with notes.
+   - If incomplete tasks `- [ ]` remain in `plan.md` (or `design.md` inline `## Plan`), list them and ask whether to finish them or archive as-is with notes.
 
-## 2. Write `SUMMARY.md` (Required for Future Lineage)
+## 2. Merge `Capability Delta` into `.go/specs/`
+
+Skip this step **only** when `design.md`'s `## Capability Delta` is explicitly `none — <reason>`.
+
+Otherwise, for each `### <capability>` in `## Capability Delta`:
+1. **Read existing spec (with lineage)** if `.go/specs/<capability>.md` already exists:
+   ```bash
+   node "<SKILL_DIR>/scripts/go-cli.mjs" spec show "<capability>" --with-lineage
+   ```
+   *(Archiving is one of the few places where `--with-lineage` is used, so untouched items keep their existing `<!-- by: ... -->` tags intact.)*
+2. **Create or update `.go/specs/<capability>.md`** keeping only **latest current truth** (**≤ 60 lines** per capability; split into two capabilities if outgrowing 60 lines; write only behavior contracts, key decisions/constraints, and out-of-scope boundaries — never restate implementation code):
+
+   ```markdown
+   # Capability: booking-form
+   > Users create and edit bookings
+
+   ## Requirements
+   - **R1 Date selection**: Date picker limited to 90 days from today <!-- by: pending -->
+   - **R3 Card editor**: Inline card editing with per-card save <!-- by: pending -->
+
+   ## Constraints & Decisions
+   - **C1** [Irreversible] Store booking timestamps in UTC <!-- by: 2026-12-01-booking-form -->
+
+   ## Out of Scope
+   - Bulk multi-booking editing
+   ```
+
+   **Strict merge rules (enforced mechanically by `go-cli.mjs archive`)**:
+   - Every `ADDED` and `MODIFIED` item declared in `## Capability Delta` MUST appear in `.go/specs/<capability>.md` ending with `<!-- by: pending -->`.
+   - **Never** copy `(Previously: ...)` history into `.go/specs/<capability>.md` — specs hold current truth only.
+   - Untouched items MUST keep their existing IDs and existing `<!-- by: <older-archive> -->` tags unchanged.
+   - Every `REMOVED` item MUST be deleted from `.go/specs/<capability>.md`, and its `R<n>`/`C<n>` number is **permanently retired** (never reused). If all items in a capability are removed, delete `<capability>.md` and remove its line from `.go/specs/INDEX.md`.
+3. **Sync `.go/specs/INDEX.md`**: Ensure every capability file in `.go/specs/` has a matching one-line entry in `.go/specs/INDEX.md`:
+   ```markdown
+   - `booking-form` — Users create and edit bookings
+   ```
+
+## 3. Write `SUMMARY.md`
 
 Create `.go/active/<topic>/SUMMARY.md` with these exact sections (concise, factual, high-signal — usually 15–30 lines):
 
@@ -19,35 +56,35 @@ Create `.go/active/<topic>/SUMMARY.md` with these exact sections (concise, factu
 # Archive Summary: <Title>
 
 - **Topic**: `<topic>` | **Date**: `<YYYY-MM-DD>` | **Review**: `<passed|skipped_by_user>`
-- **Supersedes / Builds On**: `<prev-topic or none>`
+- **Capabilities**: `<cap1, cap2 or none>`
 
 ## Background
-Why this change was needed and what state the system was in beforehand (including prior iteration context if evolving A → A1).
+Why this change was needed and what state the capability/system was in beforehand.
 
 ## Approach
 The chosen design, key trade-offs/decisions (preserve any `[Irreversible]` tags and rationales), and existing modules reused.
 
 ## Conclusion
-What actually changed in code/config, verified outcomes, key modified files, and any `shortcut:` deferred limits or follow-up caveats.
+What actually changed in code/specs, verified outcomes, key modified files, and any `shortcut:` deferred limits or follow-up caveats.
 ```
 
-## 3. Execute Archive via CLI
+## 4. Execute Archive, Spec Validation & Lineage Stamping via CLI
 
 Run:
 ```bash
-node "<SKILL_DIR>/scripts/go-cli.mjs" archive "<topic>" [--supersedes <prev-topic>]
+node "<SKILL_DIR>/scripts/go-cli.mjs" archive "<topic>"
 ```
 
-The CLI automatically:
-1. Enforces `reviewStatus !== "pending"` and validates `SUMMARY.md` has Background, Approach, and Conclusion.
-2. Marks `state.json` as `phase: "archived"` with timestamp and archive path.
-3. Moves `.go/active/<topic>/` → `.go/archive/YYYY-MM-DD-<topic>/`.
-4. Prepends a compact lineage entry to the **top** of `.go/DECISIONS.md` (newest first, preserving `A → A1 → A2` evolution order).
+The CLI automatically (and rejects archiving if any check fails):
+1. Enforces `reviewStatus !== "pending"` and validates `SUMMARY.md` has `Background`, `Approach`, and `Conclusion`.
+2. Parses `## Capability Delta` in `design.md` and cross-checks it 1-to-1 against `.go/specs/` (`ADDED`/`MODIFIED` items marked `<!-- by: pending -->`, `REMOVED` items absent, no undeclared `pending` edits, `INDEX.md` consistent, IDs unique, no `(Previously: ...)` leaks).
+3. Stamps every `<!-- by: pending -->` with the final archive folder name (`<!-- by: YYYY-MM-DD-<topic> -->`) and re-runs `spec check` (emitting a warning if any spec exceeds 60 lines).
+4. Marks `state.json` as `phase: "archived"`, moves `.go/active/<topic>/` → `.go/archive/YYYY-MM-DD-<topic>/`, and prepends `.go/DECISIONS.md`.
 
-## 4. Workspace Memory Check (`.go/MEMORY.md`)
+## 5. Workspace Memory Check (`.go/MEMORY.md`)
 
-Before adding anything to `.go/MEMORY.md` (distinct from task-level `DECISIONS.md`; strictly redacted—never store secrets/tokens/credentials), classify each candidate with the **Executable-Over-Prose filter**:
-- **Restates code or types** → do **not** write (prune if an old line is now redundant or stale).
+Before adding anything to `.go/MEMORY.md` (distinct from `.go/specs/` and `DECISIONS.md`; strictly redacted—never store secrets/tokens/credentials), classify each candidate with the **Executable-Over-Prose filter**:
+- **Restates code, types, or capability specs** → do **not** write (prune if an old line is now redundant or stale).
 - **Mechanically enforceable** (naming, layer imports, formatting, recurring bug pattern) → prefer turning it into a linter, compiler/analyzer rule, hook, or test rather than prose.
 - **Irreducible judgment call / alias / non-automatable gotcha** → keep concisely in `.go/MEMORY.md`:
   - New project aliases or agreed domain terms (especially in multi-project parent folders or backend DDD codebases)
@@ -59,4 +96,4 @@ If irreducible items remain, propose 1–3 concise bullet items (plus any stale 
 node "<SKILL_DIR>/scripts/go-cli.mjs" memory add --section "<Project Aliases & Terms|Workspace Rules|Environment & Gotchas>" --text "<concise rule>"
 ```
 
-Finish by confirming the archive path and updated `.go/DECISIONS.md` link.
+Finish by confirming the archive path, updated `.go/specs/` capabilities, and any >60-line split warnings.

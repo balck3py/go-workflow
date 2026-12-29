@@ -1,8 +1,8 @@
 # go
 
-**A lean, token-efficient, cross-agent engineering workflow built for real-world delivery.**
+**A lean, token-efficient, capability-driven engineering workflow built for real-world delivery.**
 
-`go` distills the highest-leverage practices from specification-driven development, structured brainstorming, isolated subagent execution, minimalist engineering, graph-assisted code intelligence, and batched tool execution into a single coherent skill suite. It eliminates multi-stage ceremony while guaranteeing continuity across sessions, models, and coding agents.
+`go` distills the highest-leverage practices from current-truth capability specifications, structured brainstorming, isolated subagent execution, minimalist engineering, graph-assisted code intelligence, and batched tool execution into a single coherent skill suite. It eliminates arbitrary `S/M/L` sizing ceremony while guaranteeing continuity across sessions, models, and coding agents.
 
 ---
 
@@ -12,7 +12,7 @@
 - [Architecture & Lifecycle](#architecture--lifecycle)
 - [Installation](#installation)
 - [Usage](#usage)
-- [Workspace Artifacts](#workspace-artifacts)
+- [Workspace Artifacts & Capability Specs](#workspace-artifacts--capability-specs)
 - [Guardrails & Continuity](#guardrails--continuity)
 - [CLI Reference](#cli-reference)
 - [Verification & Changelog](#verification--changelog)
@@ -21,42 +21,49 @@
 
 ## Purpose & Philosophy
 
-Modern agent workflows often fail at one of two extremes: either **zero structure** (context loss, ungrounded architecture, forgotten reviews, regression to outdated assumptions) or **excessive ceremony** (10+ mandatory steps, heavy prompt payloads, redundant tool round-trips that burn tokens and wall-clock time).
+Modern agent workflows often fail at one of two extremes: either **zero structure** (context loss, ungrounded architecture, forgotten reviews, regression to outdated assumptions) or **excessive ceremony** (forcing a 5-file spec pipeline on a button-color tweak, or forcing humans to guess `S / M / L` sizes and piece together old archive summaries to figure out current behavior).
 
-`go` is designed as a single authoritative standard for day-to-day software engineering:
+`go` solves both with **current-truth capability specs** and **automatic capability triage**:
 
 | Pillar | What `go` Enforces | What `go` Eliminates |
 | :--- | :--- | :--- |
-| **Focused Discovery** | Environment-aware probing (empty repo vs. existing codebase vs. multi-project workspace), decision-tree questioning (upstream first, recommended default per question, ≤3 turns), and 2–4 ranked options. | Open-ended brainstorming loops and ungrounded rewrites that ignore existing architecture. |
-| **Hard Design Gate** | Concise `design.md` inside an English kebab-case topic folder (10 words max), tagging `[Irreversible]` decisions, requiring explicit user sign-off before any code is modified. | Silent scope creep and premature implementation. |
-| **Minimalist Delivery** | Smallest complete diff, strict reuse of existing modules, adaptive `S / M / L` sizing, implementation-first boundary tests (no speculative/mirror tests), and conditional backend DDD (`references/ddd.md` loaded only for backend domain layers). | Speculative abstractions, test-first boilerplate, unnecessary dependencies, and applying backend DDD rules to frontend/script tasks. |
-| **Low-Token Execution** | Single-call workspace probe (`go-cli.mjs`), progressive disclosure of phase references, batched parallel reads, and tiered CodeGraph queries. | Preloading hundreds of lines of unused instructions and sequential tool polling. |
-| **Zero-Loss Continuity** | Machine-readable `state.json`, sanitized `Resume Snapshot` with `Dead Ends`, mid-task `/go handoff`, mandatory archiving with evolution lineage (`A -> A1 -> A2`), and folder-level `MEMORY.md`. | Lost progress when switching sessions, models, or agents, repeating dead ends, and regressions to superseded designs. |
+| **Capability Triage** | `/go <request>` classifies work by one rule: *does capability truth change?* Non-capability tweaks (CSS/color, bug restoring spec behavior, pure refactor, copy) take a zero-`.go/` git-only fast path; `/go-new <request>` commits directly to the full workflow. | Guessing `S / M / L` tiers, creating throwaway `.go/` folders for trivial fixes, or losing track of real behavioral changes. |
+| **Current-Truth Specs** | `.go/specs/<capability>.md` stores only the latest behavior contracts and constraints (`R*`/`C*`), with per-item `<!-- by: <archive-folder> -->` provenance stripped automatically by `go-cli.mjs spec show`. | Reconstructing current state from stacked `SUMMARY.md` snapshots or polluting agent context with historical archive trails. |
+| **Hard Design & Delta Gate** | Concise `design.md` with an explicit `## Capability Delta` (`ADDED` / `MODIFIED` / `REMOVED`), `[Irreversible]` tags, and mandatory user sign-off before editing source code. | Silent scope creep, premature implementation, and after-the-fact spec guessing at archive time. |
+| **Minimalist Delivery** | Smallest complete diff, strict reuse of existing modules, objective artifact/subagent thresholds, implementation-first boundary tests, and conditional backend DDD (`references/ddd.md` loaded only for backend domain layers). | Speculative abstractions, test-first boilerplate, unnecessary dependencies, and applying backend DDD rules to frontend/script tasks. |
+| **Zero-Loss Continuity** | Machine-readable `state.json` (with `--caps` overlap detection), sanitized `Resume Snapshot` with `Dead Ends`, mid-task `/go handoff`, mandatory context-free archiving with mechanical spec validation & lineage stamping, and hierarchical `MEMORY.md`. | Lost progress across sessions/models/agents, concurrent flows silently colliding on the same capability, and unmerged spec drift. |
 
 ---
 
 ## Architecture & Lifecycle
 
-Every task flows through five disciplined stages. All workflow state lives on disk under `.go/`, making the agent completely stateless and interchangeable.
-
 ```text
-  /go (or /go-new)
-    │
-    ├─ 1. Probe & Preflight   (1 call: unarchived check, repo mode, CodeGraph, MEMORY.md, DECISIONS.md)
-    ├─ 2. Brainstorm & Design (≤3 turns, 2–4 ranked options → .go/active/<topic>/design.md)
+  /go <request> ──► Triage: changes capability truth?
+                      ├─ Same intent as active flow ──► Fold into active flow
+                      ├─ No  (style / bug fix / copy) ─► Git-only fast path (zero .go/ files)
+                      └─ Yes (ADDED / MODIFIED / REMOVED)
+                              │
+  /go-new <request> ──────────┴─► Full 5-Stage Workflow:
+    ├─ 1. Probe & Ground      (1 call: active tasks, overlaps, repo mode, CodeGraph, MEMORY.md, specs index)
+    │                         (read relevant capabilities via `go-cli.mjs spec show <cap>` — lineage stripped)
+    ├─ 2. Brainstorm & Design (≤3 turns, 2–4 ranked options → design.md + ## Capability Delta)
     │       └─ [HARD GATE] Present design.md path; wait for explicit user approval
-    ├─ 3. Plan & Execute      (plan.md + Resume Snapshot; inline batch or parallel subagents; checkpoint per task)
-    ├─ 4. Code Review         (Design alignment + quality/safety audit; skipped only on explicit user opt-out)
-    └─ 5. Mandatory Archive   (SUMMARY.md → prepend DECISIONS.md → move to .go/archive/ → update MEMORY.md)
+    ├─ 3. Plan & Execute      (≤3 tasks & ≤5 files: inline ## Plan in design.md; else standalone plan.md gate)
+    │                         (≥3 subtasks or >8 files: mandatory isolated subagents; checkpoint per task)
+    ├─ 4. Code Review         (Code vs. Capability Delta + Ponytail quality/safety; >5 files/>200L → subagent)
+    └─ 5. Mandatory Archive   (Merge delta into .go/specs/ with `by: pending` → SUMMARY.md → CLI validates,
+                               stamps `by: YYYY-MM-DD-<topic>`, moves to .go/archive/, prepends DECISIONS.md)
 ```
 
-### Adaptive Sizing
+### Objective Thresholds (Replaces `S / M / L`)
 
-| Size | Typical Work | Workflow Adaptation |
-| :---: | :--- | :--- |
-| **S** | Localized bug fix or small tweak | Combines concise design, `Resume Snapshot`, and task checklist into a single `design.md`. Executes inline with batched tool calls. |
-| **M** | Feature addition or module change | 1–2 clarifying turns, 2–4 ranked options, dedicated `design.md` + `plan.md`, inline or parallel subagents depending on task independence. |
-| **L** | Greenfield project or cross-module architecture | Up to 3 clarifying turns, web research (for empty folders) or graph-assisted audit (for existing repos), parallel subagent execution, full review cycle. |
+Every tracked workflow runs all five stages, while document and subagent overhead scales by objective metrics:
+
+| Decision | Inline / Lightweight | Dedicated Artifact / Isolated Subagent |
+| :--- | :--- | :--- |
+| **Implementation Plan** | **≤ 3 tasks AND ≤ 5 files**: inline `## Plan` + `## Resume Snapshot` at bottom of `design.md` (approved in one gate) | **> 3 tasks OR > 5 files**: standalone `.go/active/<topic>/plan.md` with its own confirmation stop before editing code |
+| **Task Execution** | **1–2 tasks AND ≤ 8 source files**: inline batched edits in main context | **≥ 3 subtasks OR any subtask > 8 source files**: mandatory isolated implementer subagents |
+| **Code Review** | **≤ 5 files AND ≤ 200 changed lines**: focused inline dual review | **> 5 files OR > 200 changed lines**: fresh reviewer subagent |
 
 ---
 
@@ -91,7 +98,7 @@ npx skills add balck3py/go-workflow --skill '*' -g -a cursor
 Install directly from a local clone:
 
 ```bash
-npx skills add /path/to/go --skill '*' -g
+npx skills add /path/to/go-workflow --skill '*' -g
 ```
 
 ### 3. Native Plugin Installation
@@ -116,91 +123,96 @@ This repository ships both `plugin.json` (Antigravity) and `.claude-plugin/plugi
 
 | Command | Plugin Alias | Purpose |
 | :--- | :--- | :--- |
-| `/go` | `/go` | Read-only smart router: inspects unarchived tasks, loads `Resume Snapshot` without scanning source files or editing code, reports current stage, and asks how to proceed. |
-| `/go-new` | `/go:new` | Runs preflight probe, conducts focused brainstorming, and generates `design.md` up to the approval gate. |
-| `/go plan` | `/go plan` | Generates `plan.md` from an approved `design.md` without bulk source reading, sets `planned`, and stops for user confirmation. |
-| `/go-run` | `/go:run` | Executes or resumes an **approved** plan (if `plan.md` is missing on `M`/`L` tasks, generates `plan.md` and stops instead of editing code). Enforces Just-in-Time reads and mandatory subagent isolation for ≥3 subtasks or >8 files. |
-| `/go-review` | `/go:review` | Performs dual review (specification alignment + code quality, edge cases, security, minimalism). |
-| `/go-archive` | `/go:archive` | Runs mandatory archiving: writes `SUMMARY.md`, updates `.go/DECISIONS.md`, moves artifacts to `.go/archive/`, and checks `.go/MEMORY.md`. |
+| `/go` | `/go` | Read-only briefing when invoked with no request: inspects active tasks and `Resume Snapshot` without scanning source files or editing code, reports current stage, and asks how to proceed. |
+| `/go <request>` | `/go <request>` | **Auto-triaged entry**: folds into a matching active flow, opens a full workflow if capability specs change, or executes the git-only fast path (zero `.go/` files) for styling/bug-fix tweaks that do not alter capabilities. |
+| `/go-new <request>` | `/go:new` | **Mandatory full workflow**: skips triage, probes workspace & capability specs, conducts focused brainstorming, and writes `design.md` (with `## Capability Delta`, allowing `none — <reason>` for large refactors) up to the approval gate. |
+| `/go plan` | `/go plan` | Generates standalone `plan.md` from an approved `design.md` without bulk source reading, sets `planned`, and stops for user confirmation. |
+| `/go-run` | `/go:run` | Executes or resumes an **approved** plan (if standalone `plan.md` is needed and missing, writes `plan.md` and stops instead of editing code). Enforces Just-in-Time reads and mandatory subagent isolation for ≥3 subtasks or >8 files. |
+| `/go-review` | `/go:review` | Performs dual review (`## Capability Delta` & design alignment + Ponytail quality, edge cases, security, minimalism). |
+| `/go-archive` | `/go:archive` | Merges `## Capability Delta` into `.go/specs/`, writes `SUMMARY.md`, validates & stamps per-item lineage (`<!-- by: YYYY-MM-DD-<topic> -->`), moves artifacts to `.go/archive/`, updates `.go/DECISIONS.md`, and checks `.go/MEMORY.md`. |
 | `/go handoff` | `/go handoff` | Overwrites a canonical, sanitized `Resume Snapshot` (with `Rejected Options`, `Dead Ends`, `file:line` pointers, and verbatim errors/IDs/commands; writes `.go/handoff-latest.md` when no task is active) for zero-question session/model/agent handoff. |
-| `/go-status` | `/go:status` | Prints a compact status table for all active and unarchived tasks across root and child projects. |
+| `/go-status` | `/go:status` | Prints a compact status table for all active tasks (including capability overlap warnings) and indexed capability specs across root and child projects. |
 | `/go remember <rule>` | `/go remember <rule>` | Persists a durable project alias, domain term, workspace rule, or environment gotcha to `.go/MEMORY.md`. |
-
-### End-to-End Walkthrough
-
-1. **Start a task**:
-   Invoke `/go-new` with a rough idea or bug description. `go` probes the workspace in one call, alerts you if older tasks remain unarchived, checks `.go/MEMORY.md` and `.go/DECISIONS.md`, explores the codebase (or researches online for an empty directory), and presents 2–4 ranked options.
-2. **Approve the design**:
-   Once you pick an option, `go` writes `.go/active/<topic>/design.md` and stops. Review the file via the provided path; request adjustments or approve it.
-3. **Execute & resume anytime**:
-   Invoke `/go-run`. Each completed subtask updates `plan.md`, `## Resume Snapshot`, and `state.json`. If you close the session, switch models, or move to another agent, running `/go-run` resumes cleanly from disk.
-4. **Review the changes**:
-   After execution finishes, `go` marks the task `pending_review` and prompts `/go-review`. Address any Critical/Important findings, or explicitly instruct the agent to skip review.
-5. **Archive (mandatory)**:
-   Invoke `/go-archive`. Even with zero conversation history, `go` reconstructs outcomes from disk artifacts and `git diff`, writes `SUMMARY.md` (**Background**, **Approach**, **Conclusion**, plus `Supersedes`), prepends the lineage entry to `.go/DECISIONS.md`, and moves the folder to `.go/archive/YYYY-MM-DD-<topic>/`.
 
 ---
 
-## Workspace Artifacts
+## Workspace Artifacts & Capability Specs
 
 All runtime state is isolated inside `.go/`, supporting both single repositories and **multi-project parent folders**:
 
 ```text
 .go/
+├── specs/
+│   ├── INDEX.md                     # 1-line capability directory (`<slug>` — summary)
+│   └── <capability>.md              # Latest capability truth (≤60L; R*/C* items + `<!-- by: ... -->`)
 ├── MEMORY.md                        # Durable folder-level memory (project aliases, rules, gotchas)
-├── DECISIONS.md                     # Reverse-chronological evolution ledger (A2 -> A1 -> A)
+├── DECISIONS.md                     # Human-facing reverse-chronological archive timeline
 ├── active/
 │   └── <english-kebab-topic>/       # Topic folder (1–10 words)
-│       ├── state.json               # Machine-readable phase, size, review status, progress
-│       ├── design.md                # Approved design (S tasks embed Resume Snapshot & checklist)
-│       ├── plan.md                  # Resume Snapshot + verifiable subtasks (M/L tasks)
+│       ├── state.json               # Machine-readable phase, capabilities, review status, progress
+│       ├── design.md                # Approved design + ## Capability Delta (embeds ## Plan if ≤3 tasks & ≤5 files)
+│       ├── plan.md                  # Standalone Resume Snapshot + subtasks (when >3 tasks or >5 files)
 │       └── SUMMARY.md               # Required archive summary (Background / Approach / Conclusion)
 └── archive/
-    └── YYYY-MM-DD-<topic>/          # Immutable archived record
+    └── YYYY-MM-DD-<topic>/          # Immutable archived task record
 ```
 
-### `MEMORY.md` vs. `DECISIONS.md`
+### Three Distinct Knowledge Layers
 
-- **`.go/MEMORY.md`** holds **stable workspace facts**: multi-project directory aliases (e.g., `api -> ./backend-service`), agreed domain terms (`## Project Aliases & Terms`), build/test commands, team conventions, and recurring environment gotchas. Resolved hierarchically across parent, root, and child folders.
-- **`.go/DECISIONS.md`** holds **chronological change history**: newest archived changes appear first with explicit `Supersedes` references and preserved `[Irreversible]` markers, ensuring future iterations build on the latest revision (`A1`) rather than reverting to an earlier design (`A`).
+1. **`.go/specs/` (Current Capability Truth — Agent Default)**:
+   - Holds **only what is true right now** for each capability (≤60 lines per capability; behavior contracts `R1, R2...`, constraints/decisions `C1, C2...`, and out-of-scope boundaries — never restating code implementation details).
+   - IDs are unique per capability and **never reused** once removed.
+   - Each item carries an HTML provenance comment (`<!-- by: 2026-12-29-date-picker -->`), stamped automatically by `go-cli.mjs archive`.
+   - `go` and `go-new` read specs **exclusively via `go-cli.mjs spec show <capability>`**, which strips `<!-- by: ... -->` tags automatically so historical archive folder names never bloat normal context. `--with-lineage` is invoked only when investigating *why*, resolving a review conflict, overturning an existing constraint, or merging a delta during `/go-archive`.
+   - **Lazy initialization**: Existing projects do not backfill specs upfront; a capability spec is created the first time a workflow touches that capability.
+2. **`.go/MEMORY.md` (Workspace Rules & Aliases — Agent Default)**:
+   - Holds stable folder-level facts: multi-project directory aliases (`api -> ./backend-service`), agreed domain terms, non-automatable build/deploy gotchas, and team conventions. Resolved hierarchically across parent, root, and child folders.
+3. **`.go/DECISIONS.md` (Archive Timeline — Human Reference)**:
+   - Reverse-chronological log of archived workflows with affected capabilities (`Capabilities: \`booking-form (MODIFIED R1, ADDED R3)\``). Kept out of `probe` and normal agent turns to keep token usage flat as project history grows.
 
-> **Version Control Choice**: Commit `.go/` to share architectural memory across a team, or ignore `.go/` locally via `.gitignore` / `.git/info/exclude`.
+> **Version Control Choice**: Commit `.go/` to share capability specs and architectural memory across a team, or ignore `.go/` locally via `.gitignore` / `.git/info/exclude`.
 
 ---
 
 ## Guardrails & Continuity
 
+- **Mechanical spec integrity**: `go-cli.mjs archive` cross-checks `design.md`'s `## Capability Delta` against `.go/specs/` (verifying every `ADDED`/`MODIFIED` item is merged with `<!-- by: pending -->`, every `REMOVED` item is gone, no undeclared `pending` edits or `(Previously: ...)` history leaked into specs, `INDEX.md` matches files on disk, and all `R*`/`C*` IDs are unique) before stamping the final archive ID.
+- **Concurrent capability overlap warning**: Declaring `--caps` on active flows allows `probe` and `status` to warn immediately when two unarchived flows touch the same capability.
 - **No silent skipping of review**: Tasks stop at `pending_review` after execution; `go-cli.mjs archive` blocks archiving unless `reviewStatus` is `passed` or explicitly marked `skipped_by_user`.
-- **Mandatory archiving**: Archiving cannot be bypassed, including for bug fixes. Every new workflow preflight warns if previous tasks remain unarchived.
-- **Context-free archiving**: Archiving relies solely on disk artifacts (`state.json`, `design.md`, `plan.md`, `git diff`) so a brand-new session or agent can always close out unfinished housekeeping.
+- **Mandatory context-free archiving**: Every task opened under `.go/active/` must be archived via `/go-archive`, which reconstructs everything from disk (`state.json`, `design.md`, `plan.md`, `git diff`).
 - **Implementation-first boundary tests**: Code is implemented from `design.md` first; tests are added afterward against public seams/contracts—never test-first, never speculative, and never mirroring implementation formulas or over-mocking private internals.
 - **Conditional backend DDD**: `skills/go/references/ddd.md` (`Api -> Application -> Domain` boundaries, aggregates, ubiquitous language) loads strictly for backend domain work and is never loaded for frontend/UI, scripts, or config changes.
 - **Sanitization redline**: Secrets, tokens, passwords, connection strings, and sensitive personal/customer data are strictly redacted before writing any `.go/` file.
-- **Executable over prose**: Rules that types, linters, analyzers, hooks, or tests can enforce mechanically are converted into executable checks rather than Markdown prose; `.go/MEMORY.md` retains only irreducible judgment calls, aliases, and non-automatable gotchas (and prunes stale lines).
-- **Hard plan gate & read budget**: For `M`/`L` tasks, `plan.md` must exist and be confirmed before any source file is edited (creating `plan.md` never edits code in the same turn and never bulk-reads the codebase). During execution, reads are strictly Just-in-Time for the current subtask (preferring CodeGraph and line slices), and tasks with ≥3 subtasks or >8 source files mandatorily dispatch isolated subagents to prevent main-context blowup.
-- **Progressive disclosure**: Core `SKILL.md` stays minimal; phase-specific instructions under `skills/go/references/` are loaded strictly on demand.
+- **Executable over prose**: Rules that types, linters, analyzers, hooks, or tests can enforce mechanically are converted into executable checks rather than Markdown prose.
 
 ---
 
 ## CLI Reference
 
-The bundled engine (`skills/go/scripts/go-cli.mjs`) is invoked automatically by agents and can also be run directly:
+The bundled zero-dependency engine (`skills/go/scripts/go-cli.mjs`) powers state transitions and capability specs:
 
 ```bash
-# Single-call workspace, CodeGraph, memory, decision, and active-task probe (JSON or table)
+# Single-call workspace, CodeGraph, memory, capability-index, and active-task probe
 node skills/go/scripts/go-cli.mjs probe [--root <dir>] [--table]
 
 # Compact Markdown status table (or --json)
 node skills/go/scripts/go-cli.mjs status [--root <dir>] [--json]
 
-# Initialize a new active topic (validates lowercase kebab-case, <= 10 words)
-node skills/go/scripts/go-cli.mjs init <topic> [--size S|M|L] [--project <rel>] [--supersedes <prev>]
+# Initialize a new active topic (lowercase kebab-case, <= 10 words)
+node skills/go/scripts/go-cli.mjs init <topic> [--caps <a,b>] [--project <rel>] [--agent <name>] [--root <dir>]
 
 # Update state.json atomically
-node skills/go/scripts/go-cli.mjs update <topic> [--phase <phase>] [--review pending|passed|skipped_by_user] [--done N] [--total N]
+node skills/go/scripts/go-cli.mjs update <topic> [--phase <phase>] [--review pending|passed|skipped_by_user] [--caps <a,b>] [--done N] [--total N]
 
-# Enforce review & SUMMARY.md, prepend DECISIONS.md, and move to .go/archive/
-node skills/go/scripts/go-cli.mjs archive <topic> [--supersedes <prev>] [--force]
+# Read capability specs (lineage stripped by default; preserved with --with-lineage)
+node skills/go/scripts/go-cli.mjs spec show <capability> [--with-lineage] [--root <dir>]
+node skills/go/scripts/go-cli.mjs spec list [--root <dir>]
+
+# Validate all capability specs, INDEX.md consistency, unique R*/C* IDs, and lineage tags
+node skills/go/scripts/go-cli.mjs spec check [--root <dir>]
+
+# Validate SUMMARY.md + Capability Delta, stamp `by: pending` in specs, prepend DECISIONS.md, and move to .go/archive/
+node skills/go/scripts/go-cli.mjs archive <topic> [--force] [--root <dir>]
 
 # Inspect or append to hierarchical .go/MEMORY.md
 node skills/go/scripts/go-cli.mjs memory show [--root <dir>]
@@ -217,7 +229,7 @@ Run the zero-dependency test suite using Node's built-in test runner:
 node --test test/go-cli.test.mjs
 ```
 
-See [CHANGELOG.md](./CHANGELOG.md) for the complete version history and change log.
+See [CHANGELOG.md](./CHANGELOG.md) for the complete version history and breaking changes.
 
 ## License
 

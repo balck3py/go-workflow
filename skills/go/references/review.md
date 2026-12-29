@@ -1,21 +1,26 @@
 # Phase 5: Code Review (Subtask or Whole-Change)
 
-Goal: catch logic bugs, scope drift, missing edge cases, and over-engineering quickly without bloated ceremony.
+Goal: catch logic bugs, undeclared capability drift, missing edge cases, and over-engineering quickly without bloated ceremony.
 
-## 1. Review Scope
+## 1. Review Scope & Subagent Threshold
 
 Can be run either:
-- **Per-subtask** (during `M`/`L` subagent execution before marking a risky task done), OR
-- **Whole-change** (when state is `pending_review`, reviewing the full diff against `design.md`).
+- **Per-subtask** (during multi-subtask execution before marking a risky task done), OR
+- **Whole-change** (when state is `pending_review`, reviewing the full diff against `design.md` and affected capability specs).
 
-If subagent tools are available and the diff is non-trivial (`M`/`L`), prefer dispatching a fresh reviewer subagent with only: `design.md`, `plan.md`, and the actual `git diff` (plus connected callers via CodeGraph if available). For `S` tasks, perform a focused inline review.
+**Objective Reviewer Dispatch Rule**:
+- If subagent tools are available AND the diff touches **>5 files OR >200 changed lines**, prefer dispatching a fresh reviewer subagent with only: `design.md`, `plan.md` (if present), output of `go-cli.mjs spec show <cap>` for touched capabilities, and the actual `git diff` (plus connected callers via CodeGraph if available).
+- For smaller diffs (**≤5 files AND ≤200 changed lines**), perform a focused inline review.
+
+*(Only invoke `go-cli.mjs spec show <cap> --with-lineage` if a diff appears to conflict with an existing `R*`/`C*` constraint and you need to inspect the originating archived `SUMMARY.md`.)*
 
 ## 2. Dual Review Checklist
 
 Check **both** dimensions and read connected callers, not just raw diff hunks:
 
-### A. Spec & Design Alignment
-- Does the change satisfy every requirement in `design.md`?
+### A. Capability Delta & Design Alignment
+- **Code vs. `## Capability Delta`**: Does the implementation fulfill every `ADDED`, `MODIFIED`, and `REMOVED` item declared in `design.md`?
+- **No Undeclared Capability Drift**: Did the diff alter any user-visible capability contract or locked constraint *outside* `## Capability Delta`? (If `Capability Delta` is `none — <reason>`, verify zero observable capability behavior changed; if behavior *did* change, update `design.md`'s `## Capability Delta` with user confirmation before archiving.)
 - Did anything from **Explicitly Out of Scope** creep in?
 - Were all callers, tests, fixtures, and configs updated?
 
@@ -37,7 +42,7 @@ Report findings ranked by severity (**Critical / Important / Minor**) with exact
   ```bash
   node "<SKILL_DIR>/scripts/go-cli.mjs" update "<topic>" --phase pending_archive --review passed
   ```
-  Immediately remind the user to run **`/go-archive`** (mandatory final step).
+  Immediately remind the user to run **`/go-archive`** (mandatory final step to merge capability specs).
 
 ## 4. Explicit Skip Protocol
 
