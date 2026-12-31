@@ -110,7 +110,7 @@ npx skills add /path/to/go-workflow --skill '*' -g
 This repository ships both `plugin.json` (Antigravity) and `.claude-plugin/plugin.json` (Claude Code):
 
 - **Antigravity**: Place or link this repository under `~/.gemini/config/plugins/go` (global) or `.agents/plugins/go` (workspace).
-- **Claude Code**: Install as a plugin to expose namespaced commands (`/go:new`, `/go:run`, `/go:review`, `/go:archive`, `/go:status`).
+- **Claude Code**: Install as a plugin to expose namespaced commands (`/go:new`, `/go:run`, `/go:review`, `/go:archive`, `/go:status`, `/go:ui`).
 
 ### 4. Optional Accelerators
 
@@ -137,6 +137,7 @@ This repository ships both `plugin.json` (Antigravity) and `.claude-plugin/plugi
 | `/go debug <symptom>` | `/go debug` | **Backend & ops hard-bug diagnosis**: read-only first, checks `.go/runbooks/INDEX.md`, builds an observable repro probe (curl/trace-id, k8s, Nginx, IAM, DB/perf, code), bisects across layers, tests 3–5 ranked falsifiable hypotheses, and selectively archives multi-round cases into `.go/runbooks/`. |
 | `/go handoff` | `/go handoff` | **Zero-Read Fast Handoff** safe at ≥80% context: performs zero new source reads, overwrites a timestamped, sanitized `Resume Snapshot` (with 1–2 sentence `Rejected Options`, `Dead Ends`, and pointers; writes `.go/handoff-latest.md` or `.go/runbooks/wip-<slug>.md` when no feature task is active). |
 | `/go-status` | `/go:status` | Prints a compact status table for all active tasks (including capability overlap warnings) and indexed capability specs across root and child projects. |
+| `/go-ui <request>` | `/go:ui` | **Pure frontend design skill router** (zero built-in design rules): selects and delegates to exactly one external UI skill (`impeccable`, `design-taste-frontend`, or `frontend-design`) plus optional `DESIGN.md` reference, or prompts on-demand installation if missing. |
 | `/go remember <rule>` | `/go remember <rule>` | Persists a durable project alias, domain term, workspace rule, or environment gotcha to `.go/MEMORY.md`. |
 
 ---

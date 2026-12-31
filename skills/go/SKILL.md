@@ -6,7 +6,7 @@ description: >
   Ponytail minimalism, Zero-Read Fast Handoff, parallel two-axis review,
   backend/ops debugging with runbooks, mandatory archiving, and workspace
   memory. Use when invoking /go (or go:new, go:run, go:review, go:archive,
-  go:status, /go debug, /go handoff), triaging a request, starting/resuming a
+  go:status, go:ui, /go debug, /go handoff), triaging a request, starting/resuming a
   workflow, or diagnosing hard backend/ops bugs.
 license: MIT
 ---
@@ -47,6 +47,7 @@ Load **only** the reference doc for the active phase (never preload all referenc
 | `/go handoff`, pause / switch model or agent mid-task | Zero-Read Fast Handoff | [references/execute.md](./references/execute.md) §6 |
 | `/go status`, `/go-status`, `/go:status` | Status & Capability Snapshot | Run `go-cli.mjs status` and reply directly |
 | `/go remember <note>` / save alias, term, or rule | Workspace Memory | Run `go-cli.mjs memory add --text "<note>" --section "<section>"` |
+| `/go ui`, `/go-ui`, `/go:ui` | Pure Frontend Skill Router | Delegate to sibling [../go-ui/SKILL.md](../go-ui/SKILL.md) (no `go-cli.mjs probe` needed) |
 
 If the user invokes bare `/go` with **no request** (**strictly read-only — inspect `.go/` state only, zero source reads or edits**):
 - 1 active task exists → read ONLY `.go/active/<topic>/state.json` + `Resume Snapshot`, report current phase/progress/next step, and ask how to proceed.

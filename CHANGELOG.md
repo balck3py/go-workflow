@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-30
+
+### Added
+- **Pure Frontend Skill Router (`/go-ui`)** (`skills/go-ui/SKILL.md`, `skills/go/SKILL.md`, `README.md`): added a 20-line zero-design-ability router that selects and delegates to exactly one external UI skill (`impeccable`, `design-taste-frontend`, or `frontend-design`) plus optional `awesome-design-md` (`DESIGN.md`) guidance, stopping with exact on-demand install commands and repository links when the selected skill is not installed.
+
 ## [1.3.1] - 2026-12-30
 
 ### Added
