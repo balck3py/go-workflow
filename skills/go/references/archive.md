@@ -48,24 +48,25 @@ Otherwise, for each `### <capability>` in `## Capability Delta`:
    - `booking-form` — Users create and edit bookings
    ```
 
-## 3. Write `SUMMARY.md`
+## 3. Write `SUMMARY.md` (Hard Budget: ≤ 35 Lines)
 
-Create `.go/active/<topic>/SUMMARY.md` with these exact sections (concise, factual, high-signal — usually 15–30 lines):
+Create `.go/active/<topic>/SUMMARY.md` with these exact sections — concise, factual, high-signal, **strictly ≤ 35 lines total**:
 
 ```markdown
 # Archive Summary: <Title>
 
 - **Topic**: `<topic>` | **Date**: `<YYYY-MM-DD>` | **Review**: `<passed|skipped_by_user>`
 - **Capabilities**: `<cap1, cap2 or none>`
+- **Risk**: `Door: two-way | one-way (<reason>)` | `Blast Radius: <short scope>`
 
 ## Background
-Why this change was needed and what state the capability/system was in beforehand.
+Why this change was needed and prior state (2–4 lines).
 
 ## Approach
-The chosen design, key trade-offs/decisions (preserve any `[Irreversible]` tags and rationales), and existing modules reused.
+Chosen design, key trade-offs/decisions (preserve `[Irreversible]` tags and rationales), and reused modules. Optional: at most **1 tiny visual** (≤ 8–10 lines: minimal call tree, diff-sketch, or small Mermaid) ONLY when shorter and clearer than prose — omit for simple changes.
 
 ## Conclusion
-What actually changed in code/specs, verified outcomes, key modified files, and any `shortcut:` deferred limits or follow-up caveats.
+What changed in code/specs, before/after verification evidence, key modified files, and any `shortcut:` deferred limits or caveats.
 ```
 
 ## 4. Execute Archive, Spec Validation & Lineage Stamping via CLI
@@ -81,19 +82,18 @@ The CLI automatically (and rejects archiving if any check fails):
 3. Stamps every `<!-- by: pending -->` with the final archive folder name (`<!-- by: YYYY-MM-DD-<topic> -->`) and re-runs `spec check` (emitting a warning if any spec exceeds 60 lines).
 4. Marks `state.json` as `phase: "archived"`, moves `.go/active/<topic>/` → `.go/archive/YYYY-MM-DD-<topic>/`, and prepends `.go/DECISIONS.md`.
 
-## 5. Workspace Memory Check (`.go/MEMORY.md`)
+## 5. Workspace Memory & Conditional Environment Check (`.go/MEMORY.md`)
 
-Before adding anything to `.go/MEMORY.md` (distinct from `.go/specs/` and `DECISIONS.md`; strictly redacted—never store secrets/tokens/credentials), classify each candidate with the **Executable-Over-Prose filter**:
-- **Restates code, types, or capability specs** → do **not** write (prune if an old line is now redundant or stale).
-- **Mechanically enforceable** (naming, layer imports, formatting, recurring bug pattern) → prefer turning it into a linter, compiler/analyzer rule, hook, or test rather than prose.
-- **Irreducible judgment call / alias / non-automatable gotcha** → keep concisely in `.go/MEMORY.md`:
-  - New project aliases or agreed domain terms (especially in multi-project parent folders or backend DDD codebases)
-  - Non-automatable build/test/deploy rules or environment gotchas
-  - Team/user conventions that tools cannot check
+Classify any candidate memory item (strictly redacted) with the **Executable-Over-Prose filter**:
+- **Restates code, types, or capability specs** → skip (prune stale/redundant lines).
+- **Mechanically enforceable** (naming, layer imports, formatting, recurring bug pattern) → convert into a linter, analyzer, hook, or test instead of prose.
+- **Irreducible judgment call / alias / non-automatable gotcha** → keep concisely in `.go/MEMORY.md` (project aliases & domain terms, non-automatable build/deploy gotchas, team conventions).
 
-If irreducible items remain, propose 1–3 concise bullet items (plus any stale lines to prune) and—once confirmed (or if the user asked to remember them)—save via:
+**Conditional environment friction check (zero extra commands)**: Only when this task encountered **`Dead Ends` or multi-round rework** (skip on smooth runs), also propose 1–2 concrete environment upgrades (e.g., an unwired/missing lint, typecheck, test, or CI guardrail, or a missing navigation pointer).
+
+If irreducible `.go/MEMORY.md` items remain, propose 1–3 concise bullets (plus any stale lines to prune) and—once confirmed—save via:
 ```bash
 node "<SKILL_DIR>/scripts/go-cli.mjs" memory add --section "<Project Aliases & Terms|Workspace Rules|Environment & Gotchas>" --text "<concise rule>"
 ```
 
-Finish by confirming the archive path, updated `.go/specs/` capabilities, and any >60-line split warnings.
+**Done when**: `go-cli.mjs archive` succeeded and you have reported the archive path, updated `.go/specs/` capabilities, any >60-line split warnings, and (if applicable) memory/environment proposals.

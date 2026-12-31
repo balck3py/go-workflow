@@ -1,7 +1,7 @@
 {
   "name": "go",
-  "version": "1.2.0",
-  "description": "Lean, token-efficient, capability-driven development workflow: auto-triage, current-truth capability specs, design gate, resumable execution, review, mandatory archive, and workspace memory.",
+  "version": "1.3.0",
+  "description": "Lean, token-efficient capability-driven dev workflow: auto-triage, current-truth specs, design/plan gates, Zero-Read Fast Handoff, parallel two-axis review, backend/ops debugging with runbooks, mandatory archive, and workspace memory.",
   "license": "MIT",
   "keywords": [
     "workflow",
@@ -9,6 +9,8 @@
     "capability-specs",
     "brainstorming",
     "code-review",
+    "debugging",
+    "runbooks",
     "resumable",
     "ponytail",
     "codegraph"

@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-30
+
+### Added
+- **Backend & Ops Hard-Bug Diagnosis + On-Demand Runbooks** (`skills/go/references/debug.md`, `skills/go/SKILL.md`): added `/go debug <symptom>` tailored to backend services and infrastructure (`k8s`, `nginx`, `iam`, `db`, performance regressions, and browser-triggered flows) with read-only-first safety redlines, `.go/runbooks/INDEX.md` prior-case lookup (zero token overhead in `probe`), observable repro probe ladder, cross-layer bisection, 3–5 ranked falsifiable hypotheses, tagged `[DEBUG-<4hex>]` cleanup, lightweight `.go/runbooks/wip-<slug>.md` mid-debug continuity, and selective ≤35-line sanitized runbook archiving.
+- **Parallel Two-Axis Code Review & Fowler Smell Baseline** (`skills/go/references/review.md`, `skills/go-review/SKILL.md`): upgraded large-diff reviews (`>5 files OR >200 lines`) to dispatch **2 parallel isolated subagents** — **Axis A (Spec Fulfillment & Bugs)** and **Axis B (Architecture Alignment & Code Quality)** — reported under separate headings without cross-axis reranking, covering `git diff --merge-base` + untracked files and a compact Fowler code smell baseline (judgement calls overridden by repo standards).
+- **Zero-Read Fast Handoff & Handoff-Ready `design.md`** (`skills/go/references/brainstorm.md`, `skills/go/references/execute.md`):
+  - Added compact `## Rejected Options & Research Pointers` (strictly 1–2 sentences max per rejected option) to `design.md` plus isolated research/exploration subagent guidance so high-context (≥75–80%) sessions can transition directly from `design.md` to a fresh `/go plan` session without lossy `/compact`.
+  - Upgraded `/go handoff` to **Zero-Read Fast Handoff** (zero new source reads, single write + CLI sync, safe at ≥80% context), added `Updated: YYYY-MM-DD HH:MM` timestamps with live git/env verification on resume, mid-brainstorm handoff support, and a 4-step phase-boundary decision order.
+- **Deep Modules, Vertical Slicing & `Expand–Contract` Rules** (`brainstorm.md`, `execute.md`, `review.md`): integrated Deletion Test, 1/2-adapter seam rule, 4-tier dependency seam classification, optional Design It Twice for high-risk interfaces, `git log` hotspot scanning for refactors, tracer-bullet vertical slicing, `Expand–Contract` sequencing for wide refactors, **Mock Drift** rejection, and replace-don't-layer test cleanup.
+- **Archive Risk Line, Micro-Visual Budget & Conditional Environment Check** (`skills/go/references/archive.md`): capped `SUMMARY.md` at **≤35 lines** with `Door: two-way | one-way` + `Blast Radius`, optional ≤8–10 line visual only when clearer than prose, and a conditional environment friction check (only when `Dead Ends` or multi-round rework occurred) without adding a separate `/go retro` command.
+
+### Changed
+- **Frontier Grilling & 3-Part `[Irreversible]` Criteria** (`brainstorm.md`): upgraded brainstorming to frontier rounds with `"yes"`-accepts-default phrasing, explicit fact-lookup vs. user-decision split, and 3-part `[Irreversible]` qualification.
+- **Execution-to-Review Standards Offload & Skill Doc Tightening** (`SKILL.md`, `execute.md`, `skills/go-*/SKILL.md`, `plugin.json`, `.claude-plugin/plugin.json`, `README.md`): offloaded style/smell policing from high-pressure execution to low-pressure Review Subagent B, tightened shortcut skill descriptions to reduce permanent context load, sharpened completion criteria, and bumped version to `1.3.0`.
+
 ## [1.2.0] - 2026-12-29
 
 ### Added

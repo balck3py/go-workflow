@@ -1,53 +1,56 @@
-# Phase 5: Code Review (Subtask or Whole-Change)
+# Phase 5: Two-Axis Code Review (Subtask or Whole-Change)
 
-Goal: catch logic bugs, undeclared capability drift, missing edge cases, and over-engineering quickly without bloated ceremony.
+Goal: catch missing requirements, logic bugs, architectural drift, and over-engineering cleanly without one axis masking the other.
 
-## 1. Review Scope & Subagent Threshold
+## 1. Diff Scope & Parallel Two-Axis Dispatch
 
-Can be run either:
-- **Per-subtask** (during multi-subtask execution before marking a risky task done), OR
-- **Whole-change** (when state is `pending_review`, reviewing the full diff against `design.md` and affected capability specs).
+Can be run **per-subtask** (on risky tasks) or **whole-change** (when `phase === "pending_review"`).
 
-**Objective Reviewer Dispatch Rule**:
-- If subagent tools are available AND the diff touches **>5 files OR >200 changed lines**, prefer dispatching a fresh reviewer subagent with only: `design.md`, `plan.md` (if present), output of `go-cli.mjs spec show <cap>` for touched capabilities, and the actual `git diff` (plus connected callers via CodeGraph if available).
-- For smaller diffs (**≤5 files AND ≤200 changed lines**), perform a focused inline review.
+- **Pin complete diff scope**: Inspect tracked changes (`git diff --merge-base <base>` or working-tree `git diff`) **plus untracked new files** (`git ls-files --others --exclude-standard`) and connected callers (via CodeGraph if available) so newly added files are never missed.
+- **Parallel Two-Axis Subagents (`>5 files OR >200 changed lines`, when subagent tools are available)**:
+  Dispatch **2 fresh, isolated reviewer subagents in parallel** so neither axis pollutes the other's context:
+  - **Subagent A — Spec Fulfillment & Bug Review**: pass `design.md`, `plan.md` (if present), `go-cli.mjs spec show <cap>`, and the diff/untracked list. Focus strictly on **Axis A** below.
+  - **Subagent B — Architecture Alignment & Code Quality Review**: pass `design.md` (chosen approach & reused modules), repo standards/conventions (`.go/MEMORY.md`, `CODING_STANDARDS.md`/`CONTRIBUTING.md` if present, `ddd.md` if backend domain work), the Smell Baseline below, and the diff/untracked list. Focus strictly on **Axis B** below.
+- **Inline Two-Axis Review (`≤5 files AND ≤200 changed lines`)**: Run both axes inline, still reporting them under separate headings.
 
-*(Only invoke `go-cli.mjs spec show <cap> --with-lineage` if a diff appears to conflict with an existing `R*`/`C*` constraint and you need to inspect the originating archived `SUMMARY.md`.)*
+*(Invoke `go-cli.mjs spec show <cap> --with-lineage` only if a diff conflicts with an existing `R*`/`C*` constraint and you need the originating archived `SUMMARY.md`.)*
 
-## 2. Dual Review Checklist
+## 2. Two-Axis Review Checklists
 
-Check **both** dimensions and read connected callers, not just raw diff hunks:
+### Axis A: Spec Fulfillment & Bugs
+- **Code vs. `## Capability Delta`**: Every `ADDED`, `MODIFIED`, and `REMOVED` item in `design.md` is faithfully implemented.
+- **No Undeclared Drift or Scope Creep**: No user-visible contract altered outside `## Capability Delta` and nothing from **Explicitly Out of Scope** crept in. *(If `Capability Delta` is `none — <reason>`, verify zero observable capability behavior changed; update `design.md` with user confirmation if it did.)*
+- **Correctness & Edge Cases**: Null/empty/error paths, boundary conditions, concurrency/race/state bugs, and all callers, tests, fixtures, and configs updated.
+- **Security & Data Safety**: Input validation at trust boundaries; zero leaked secrets or destructive side effects.
 
-### A. Capability Delta & Design Alignment
-- **Code vs. `## Capability Delta`**: Does the implementation fulfill every `ADDED`, `MODIFIED`, and `REMOVED` item declared in `design.md`?
-- **No Undeclared Capability Drift**: Did the diff alter any user-visible capability contract or locked constraint *outside* `## Capability Delta`? (If `Capability Delta` is `none — <reason>`, verify zero observable capability behavior changed; if behavior *did* change, update `design.md`'s `## Capability Delta` with user confirmation before archiving.)
-- Did anything from **Explicitly Out of Scope** creep in?
-- Were all callers, tests, fixtures, and configs updated?
+### Axis B: Architecture Alignment & Code Quality
+- **Overall Architecture Alignment**: Implementation matches `design.md`'s chosen approach and fits the repository's existing patterns and module boundaries (reusing existing helpers; backend domain layers honor `Api -> Application -> Domain` per [ddd.md](./ddd.md)).
+- **Deep Modules & Ponytail Minimalism**: Flag pass-through shallow wrappers that fail the **Deletion Test**, speculative seams (1 adapter with no real variation), dead code, or duplicated logic already in the codebase.
+- **Verification & Test Quality**: Confirm real verification evidence exists. Reject speculative tests, tautological/mirror tests, **Mock Drift** (mocks returning/throwing behavior the real dependency never would), fragile internal mocks, and layered obsolete tests left behind after deepening modules.
+- **Executable Over Prose & Guardrail Gaps**: Flag prose rules that restate code/types and surface recurring mechanical violations that belong in a linter, typecheck, hook, test, or CI job rather than Markdown.
+- **Compact Fowler Smell Baseline** *(always judgement calls — documented repo standards override this baseline; skip anything automated tooling already enforces)*:
+  - **Mysterious Name**: identifier hides what it does/holds → rename or clarify design.
+  - **Duplicated Code / Repeated Switches**: same logic or type-switch cascade repeated across hunks → extract shared shape/map/polymorphism.
+  - **Feature Envy / Message Chains**: method reaches deeply into another object's data (`a.b().c().d()`) → move behavior onto the owning module or hide traversal.
+  - **Data Clumps / Primitive Obsession**: same fields travel together or raw strings stand in for domain concepts → introduce a focused type.
+  - **Shotgun Surgery / Divergent Change**: one change scatters across many files, or one file changes for unrelated reasons → co-locate by reason to change.
+  - **Speculative Generality / Middle Man**: unused hooks/abstractions or pure pass-through delegates → inline or delete.
 
-### B. Ponytail Quality & Safety
-- **Correctness**: edge cases, null/empty/error paths, concurrency/state bugs.
-- **Security & Data Safety**: input validation at trust boundaries, no leaked secrets or destructive behavior.
-- **Minimalism**: flag unnecessary abstractions, wrappers, dead code, or duplicated logic that already exists in the codebase.
-- **Verification & Test Quality**: confirm real test/build/check output exists for non-trivial changes (never claim passing without evidence). Reject speculative tests, tautological/mirror tests that derive expected values with the same implementation logic, and fragile tests that over-mock private internals instead of public boundaries.
-- **Conditional Backend DDD**: if the change touches backend Domain/Application/API layers, verify layer boundaries (`Api -> Application -> Domain`) and domain invariants per [ddd.md](./ddd.md). Skip for frontend/UI or scripts.
-- **Executable Over Prose**: flag any added or stale doc/rule prose that merely restates code/types or should be enforced via a type, linter, analyzer, or automated test instead of Markdown.
+## 3. Separate Reporting & Review Outcomes
 
-## 3. Review Outcomes
+Present **`## Axis A: Spec & Bugs`** and **`## Axis B: Architecture & Quality`** separately — **keep both axes distinct without merging or reranking across them** (so clean code never masks a missed requirement or bug, and passing requirements never hide architectural drift). Rank findings within each axis by severity (**Critical / Important / Minor**) with exact `file:line` references and concrete fixes.
 
-Report findings ranked by severity (**Critical / Important / Minor**) with exact file & line references and plain-language fixes:
-
-- **Issues found (Critical or Important)**:
-  - Fix them, re-run verification, and re-check the modified areas (cap automated fix loops at 2 rounds; escalate to user if still blocked).
-- **Approved (no Critical/Important issues)**:
+- **Critical or Important issues in either axis**: Fix them, re-run verification, and re-check modified areas (cap automated fix loops at 2 rounds; escalate to the user if still blocked).
+- **Approved (zero Critical/Important issues in both axes)**:
   ```bash
   node "<SKILL_DIR>/scripts/go-cli.mjs" update "<topic>" --phase pending_archive --review passed
   ```
-  Immediately remind the user to run **`/go-archive`** (mandatory final step to merge capability specs).
+  Immediately remind the user to run mandatory **`/go-archive`**.
 
 ## 4. Explicit Skip Protocol
 
-Code review is **never skipped silently**. Only if the user explicitly says to skip review:
+Review is never skipped silently. Only after explicit user opt-out:
 ```bash
 node "<SKILL_DIR>/scripts/go-cli.mjs" update "<topic>" --phase pending_archive --review skipped_by_user
 ```
-Then immediately remind the user to run **`/go-archive`** (which cannot be skipped).
+Then remind the user to run mandatory **`/go-archive`**.

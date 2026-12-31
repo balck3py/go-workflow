@@ -1,6 +1,6 @@
 {
   "name": "go",
-  "description": "Lean, token-efficient, capability-driven development workflow with automatic triage, current-truth capability specs, minimal design gates, resumable execution, code review, mandatory archiving, and workspace memory.",
+  "description": "Lean, token-efficient, capability-driven development workflow with automatic triage, current-truth capability specs, minimal design gates, Zero-Read Fast Handoff, parallel two-axis review, backend/ops debugging with runbooks, mandatory archiving, and workspace memory.",
   "homepage": "https://github.com/balck3py/go-workflow",
   "repository": "https://github.com/balck3py/go-workflow"
 }

@@ -1,9 +1,8 @@
 ---
 name: go-status
 description: >
-  Instant, low-token status table for all active/unarchived "go" workflow tasks
-  and indexed capability specs across the current workspace and child projects.
-  Use when the user invokes /go-status, /go:status, "go status", or "go ls".
+  Print a compact status table of active "go" tasks and indexed capability
+  specs. Use on /go-status, /go:status, "go status", or "go ls".
 license: MIT
 ---
 
