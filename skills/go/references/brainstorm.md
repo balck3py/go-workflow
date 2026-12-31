@@ -42,7 +42,7 @@ From `go-cli.mjs probe`:
 
 - **Facts are your job; decisions are the user's**: Look up codebase, `MEMORY.md`, `spec show`, or doc facts yourself (or via subagent) before asking. Put only genuine decisions to the user.
 - **Work the decision-tree frontier in rounds**: Ask all currently unblocked root decisions in one round (defer downstream questions whose prerequisites are still open), max **3 turns total**.
-- **Phrase for fast confirmation**: Attach a concrete recommended default to every question and word it so replying `"yes"` accepts your recommendation. Challenge fuzzy/overloaded domain nouns against `.go/MEMORY.md` and actual code.
+- **Phrase for fast confirmation & push back when warranted**: Attach a concrete recommended default to every question and word it so replying `"yes"` accepts your recommendation. Challenge fuzzy/overloaded domain nouns against `.go/MEMORY.md` and actual code — and if a request or proposed direction overcomplicates the problem when a simpler path exists, push back directly and present the simpler option.
 - Present **2 to 4 concrete approaches**, **ranked most recommended → least recommended**, covering:
   1. **Core idea & reused existing modules**
   2. **Pros / trade-offs**

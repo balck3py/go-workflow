@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-30
+
+### Added
+- **Push-Back Rule in Brainstorming** (`skills/go/references/brainstorm.md`): explicitly instructs the agent to push back directly and propose a simpler path when a request or approach overcomplicates the problem.
+- **Surgical Diff Discipline** (`skills/go/references/execute.md`, `skills/go/references/review.md`): enforces that every changed line traces directly to `design.md` or the user's request — avoiding drive-by edits to adjacent code/comments/formatting, cleaning up only newly orphaned imports/symbols, and mentioning (not deleting) pre-existing unrelated dead code.
+- **Scale & Evidence Bar in Code Review** (`skills/go/references/review.md`): added multi-process/pod scale checks (check-then-write races, duplicate pod work, unbounded memory, N+1 queries, unshared process state), a **"no concrete case, no finding"** rule that respects `shortcut:` ceiling decisions unless crossed, and a `Not checked:` gap line when verification is incomplete.
+
 ## [1.3.0] - 2026-12-30
 
 ### Added

@@ -66,8 +66,9 @@ Enter execution only once `plan.md` is confirmed (or `design.md` with inline `##
 ## 4. Coding Discipline During Execution
 
 - **Execution Context Focus**: Keep implementation attention on the active subtask, `design.md`, and verification. Coding-style and smell policing is offloaded to `/go-review` (Subagent B), where context pressure is lowest.
-- **Ponytail & Deep Modules**:
+- **Ponytail, Surgical Diff & Deep Modules**:
   - Shortest complete working diff; reuse existing codebase helpers/patterns first.
+  - **Surgical diff**: Every changed line must trace directly to `design.md` or the user's request. Match existing style and leave adjacent code, comments, and formatting untouched. Clean up imports/variables/functions orphaned by *your* edits; mention pre-existing unrelated dead code without deleting it.
   - Update every caller, test, fixture, and config affected by the change.
   - Keep boundary validation, data-safety error handling, security checks, and requested behavior intact.
   - **Dependency seam tiers**: pure in-process logic → merge directly; local-substitutable deps (in-memory/local DB stand-in) → keep seam internal; remote owned services → port + production/in-memory adapters; true third-party deps → injected port + mock adapter.
