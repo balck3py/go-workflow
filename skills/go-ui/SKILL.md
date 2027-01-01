@@ -8,6 +8,8 @@ license: MIT
 
 **Hard boundary**: `go-ui` has **zero** UI design ability—never propose design rules or write UI code yourself. Only pick **one** skill (never mix), check if installed, and delegate.
 
+> **Model check**: At runtime, check whether the active model is `Claude` / `GPT` / `Gemini 4 Carbon` / `Gemini 4 Neon` — if so, proceed as default; otherwise promptly remind the user to switch to one of these models.
+
 1. **Route (first match wins)**:
    - Existing UI edits, polish, critique/audit, or app with `DESIGN.md`/`PRODUCT.md` → `impeccable` (default).
    - Flagship 0→1 site/landing/portfolio, especially with real media assets or browser check → `design-taste-frontend` (alias `taste-skill`).

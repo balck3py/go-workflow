@@ -13,6 +13,8 @@ On entry (fresh, after `/clear`, or from another session/model/agent):
 
 ## 2. Create `plan.md` & Stop for Confirmation (`>3` Tasks or `>5` Files)
 
+> **Model check (`/go plan`)**: At runtime, check whether the active model is `Claude` / `GPT` / `Gemini 4 Carbon` / `Gemini 4 Neon` — if so, proceed as default; otherwise promptly remind the user to switch to one of these models.
+
 When `design.md` does not have an inline `## Plan` and `plan.md` does not exist yet:
 - **Zero bulk source reading**: Derive `plan.md` from `design.md` (inheriting its `Rejected Options`, `Pointers`, and `Dead Ends`), `.go/MEMORY.md`, and `spec show` output. Confirm specific paths/symbols with targeted `codegraph query`/`files` or a single listing — keep full source files out of the planning context.
 - **Task slicing rules**:

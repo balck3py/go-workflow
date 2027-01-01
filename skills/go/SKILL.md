@@ -16,6 +16,8 @@ license: MIT
 One disciplined loop when capability truth changes — **Brainstorm & Capability Delta → Design (gate) → Plan & Execute → Code Review → Mandatory Archive & Spec Merge** — and zero `.go/` ceremony when it does not.
 Low token overhead, zero `S/M/L` sizing guesswork, resumable across sessions, models, and agents.
 
+> **Model check**: At runtime, design tasks (`/go`, `/go-new`, `/go plan`, `/go-review`, `/go-ui`) expect `Claude` / `GPT` / `Gemini 4 Carbon` / `Gemini 4 Neon` (proceed by default if matched; otherwise promptly remind the user to switch); execution tasks (`/go-run`, `/go-archive`) on those models should promptly remind the user to switch — defaulting to `Helium high` if unspecified, or the `high` tier for any user-specified model.
+
 ## 0. First Action (Always 1 Call)
 
 Run the bundled zero-dependency probe script relative to this skill directory (resolve `<SKILL_DIR>` to the folder containing this `SKILL.md`):

@@ -8,6 +8,8 @@ license: MIT
 
 # `go-run` — Plan, Execute & Resume Shortcut
 
+> **Model check**: At runtime, if the active model is `Claude` / `GPT` / `Gemini 4 Carbon` / `Gemini 4 Neon`, promptly remind the user to switch — default to `Helium high` if unspecified, or default to the `high` tier when the user specifies another model.
+
 1. Resolve the sibling `go` skill directory (`../go/` relative to this `SKILL.md`).
 2. Read `../go/SKILL.md` and `../go/references/execute.md`.
 3. Run `node "../go/scripts/go-cli.mjs" probe` and read ONLY `.go/` artifacts (`state.json`, `design.md`, `plan.md` / `Resume Snapshot`, `.go/MEMORY.md`, and `spec show <cap>` if needed); verify live git/env state against the snapshot's `Updated` timestamp.

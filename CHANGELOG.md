@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.3] - 2027-01-01
+
+### Added
+- **Runtime Model-Check Reminders** (`skills/go/SKILL.md`, `skills/go-new/SKILL.md`, `skills/go-review/SKILL.md`, `skills/go-ui/SKILL.md`, `skills/go-run/SKILL.md`, `skills/go-archive/SKILL.md`, `skills/go/references/execute.md`): added one-line runtime model checks — design tasks (`/go`, `/go-new`, `/go plan`, `/go-review`, `/go-ui`) expect `Claude` / `GPT` / `Gemini 4 Carbon` / `Gemini 4 Neon` (proceeding by default if matched, otherwise prompting the user to switch), while execution tasks (`/go-run`, `/go-archive`) prompt to switch away from those models, defaulting to `Helium high` when unspecified or the `high` tier for any user-specified model.
+
 ## [1.3.2] - 2026-12-30
 
 ### Added
